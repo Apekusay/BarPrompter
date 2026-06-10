@@ -1,6 +1,6 @@
 # BarPrompter — Mac Menu Bar Prompt Refiner
 
-A lightweight Mac menu bar app that refines your rough prompts using DeepSeek AI. Works system-wide — any app, any window, not just your browser. Type garbage, get back a clear, actionable prompt instantly.
+A lightweight Mac menu bar app that refines your rough prompts using Claude (Anthropic). Works system-wide — any app, any window, not just your browser. Type garbage, get back a clear, actionable prompt instantly.
 
 ## How it works
 
@@ -18,22 +18,18 @@ A lightweight Mac menu bar app that refines your rough prompts using DeepSeek AI
 
 **1. Install dependencies**
 ```bash
-pip install rumps pyperclip openai
+pip install rumps pyperclip anthropic keyring pyobjc-framework-WebKit
 ```
 
-**2. Get a DeepSeek API key**
-- Sign up at [platform.deepseek.com](https://platform.deepseek.com)
-- Go to API Keys → Create new key
-- New accounts get 5 million free tokens (no credit card required)
+**2. Run the app — it'll prompt you for credentials on first launch**
 
-**3. Add your API key**
+BarPrompter stores your Bedrock proxy URL and bearer token securely in the **macOS Keychain** (service name: `BarPrompter`). On first launch, two dialogs will pop up to collect them; subsequent launches load silently.
 
-Open `prompt_refiner.py` and replace line 18:
-```python
-API_KEY = "YOUR_DEEPSEEK_API_KEY"  # ← paste your key here
-```
+To update credentials later, click the **✦** menu and choose **"Reset credentials…"**.
 
-**4. Run the app**
+Optional: override the model with the `BARPROMPTER_MODEL` env var.
+
+**3. Run the app**
 ```bash
 cd /path/to/BarPrompter
 python3 prompt_refiner.py
@@ -65,6 +61,30 @@ Simple prompts usually peak at pass 2. Complex prompts (technical specs, creativ
 
 ---
 
+## Favorites — your prompt library
+
+BarPrompter doubles as a memory of your best prompts.
+
+**Save:**
+- After every refine, you'll be asked **"Save to favorites?"** — click Save to keep it.
+- Or use **"Save current clipboard"** anytime to save whatever's currently on the clipboard.
+
+When you save, Claude generates a short title (5–8 words) so the entry is easy to recognize later. Titling falls back to the first line of the body if the API call fails.
+
+**Browse and copy:**
+- Click **✦ → Favorites ▸** for a submenu of saved prompts (newest first).
+- Click any item to copy its body to the clipboard. ✓ flashes, then ⌘V to paste.
+
+**LCARS Library window:**
+- **"Open LCARS Library…"** opens a full-color LCARS interface (orange elbow, color sidebar, panel cards) showing every saved prompt with **COPY / RENAME / EXPAND / DELETE** controls and a live filter box. Inspired by the Star Trek: TNG bridge ops display.
+
+**Edit raw JSON:**
+- **"Edit archive (TextEdit)…"** opens `favorites.json` in TextEdit. Save the file, then click **"Re-sync archive"** to pick up the changes (no need to relaunch the app).
+
+**Storage location:** `~/Library/Application Support/BarPrompter/favorites.json` — plain JSON, easy to back up or sync. If the file ever becomes malformed, BarPrompter quarantines it as `favorites.corrupt.json` and starts fresh rather than crashing.
+
+---
+
 ## Why BarPrompter?
 
 Unlike browser extensions that only work inside Chrome or Safari, BarPrompter works **everywhere on your Mac** — any app, any window, any context. It lives quietly in your menu bar and is always one click away.
@@ -73,10 +93,12 @@ Unlike browser extensions that only work inside Chrome or Safari, BarPrompter wo
 
 ## Cost
 
-Using DeepSeek V4 Flash at $0.14/M input + $0.28/M output tokens:
+Using Claude Sonnet 4.6 at $3/M input + $15/M output tokens:
 - Each refinement ≈ 200 tokens total
-- 100 refinements/day ≈ $0.001/day
-- Effectively free for personal use
+- 100 refinements/day ≈ $0.05/day
+- Negligible for personal use
+
+If you're signed in via `ant auth login` on a Claude subscription, refinements are covered by your plan.
 
 ---
 
@@ -116,6 +138,8 @@ Replace:
 - `/YOUR/PYTHON/PATH` with the output of `which python3`
 - `/YOUR/PATH/TO/prompt_refiner.py` with the full path to your file
 
+> **No env vars needed** — credentials live in the Keychain, which is accessible to your user session at login.
+
 **3. Load it:**
 ```bash
 launchctl load ~/Library/LaunchAgents/com.barprompter.plist
@@ -129,7 +153,7 @@ launchctl load ~/Library/LaunchAgents/com.barprompter.plist
 
 - macOS
 - Python 3.x
-- DeepSeek API key (free tier available)
+- Anthropic API key, or Bedrock proxy credentials
 
 ---
 
