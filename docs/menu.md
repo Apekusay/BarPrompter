@@ -47,12 +47,6 @@ Reads the current clipboard, sends it to the active model with a "rewrite this r
 - If credentials for the active provider aren't on file → walks you through the provider's credential prompts (see [providers.md](providers.md)). Cancelling aborts the refine.
 - After a successful refine, prompts: **Save to archive?** Choosing **Commit** kicks off the auto-title + auto-categorize flow.
 
----
-
-## ARCHIVE section
-
-The archive is the prompt library — a flat list of `{id, title, body, category, created_at}` records persisted to `~/Library/Application Support/BarPrompter/favorites.json`. See [library.md](library.md) for the data model.
-
 ### Commit clipboard to archive
 
 Saves the **current clipboard verbatim** as a new prompt — no refine pass. Runs the same title/category flow as a post-refine save:
@@ -63,6 +57,12 @@ Saves the **current clipboard verbatim** as a new prompt — no refine pass. Run
 4. Persist on confirm; cancel discards.
 
 Useful for snapshotting prompts you wrote yourself, found online, or pasted from another tool.
+
+---
+
+## ARCHIVE section
+
+The archive is the prompt library — a flat list of `{id, title, body, category, created_at}` records persisted to `~/Library/Application Support/BarPrompter/favorites.json`. See [library.md](library.md) for the data model.
 
 ### Prompt Archive ▸  *(submenu)*
 
