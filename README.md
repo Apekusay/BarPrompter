@@ -1,151 +1,114 @@
-# BarPrompter — Mac Menu Bar Prompt Refiner
+# BarPrompter — Mac Menu Bar Prompt Library
 
-A lightweight Mac menu bar app that refines your rough prompts using Claude (Anthropic). Works system-wide — any app, any window, not just your browser. Type garbage, get back a clear, actionable prompt instantly.
+A lightweight Mac menu bar app that **refines your rough prompts** using your choice of LLM, and doubles as a **personal prompt library** with categories, hotkeys, and a full-screen LCARS-themed browser. Works system-wide — any app, any window.
 
-## How it works
-
-1. Type your rough prompt anywhere (Claude Desktop, VS Code, Notion, Slack, anywhere)
-2. Select it and copy — `⌘C`
-3. Click **✦** in the menu bar
-4. Click **"Refine copied prompt"**
-5. Watch the icon change: **✦ → ⟳ → ✓**
-6. Paste the refined prompt — `⌘V`
-7. Want it even sharper? Click **"Refine again"** for another pass!
+Type a rough prompt anywhere, copy it, and one click later you've got a clean, actionable prompt back on your clipboard.
 
 ---
 
-## Setup
+## Quick start
 
-**1. Install dependencies**
 ```bash
-pip install rumps pyperclip anthropic keyring pyobjc-framework-WebKit
-```
-
-**2. Run the app — it'll prompt you for credentials on first launch**
-
-BarPrompter stores your Bedrock proxy URL and bearer token securely in the **macOS Keychain** (service name: `BarPrompter`). On first launch, two dialogs will pop up to collect them; subsequent launches load silently.
-
-To update credentials later, click the **✦** menu and choose **"Reset credentials…"**.
-
-Optional: override the model with the `BARPROMPTER_MODEL` env var.
-
-**3. Run the app**
-```bash
-cd /path/to/BarPrompter
+pip install rumps pyperclip anthropic openai keyring pyobjc-framework-WebKit
 python3 prompt_refiner.py
 ```
 
-A **✦** icon appears in your menu bar (top right). That's it.
+A small glyph (e.g. **◣**) appears in your menu bar. On first refine, you'll be asked which provider/model to authenticate against.
 
-> **Note:** On first run, macOS may ask for **Notifications** permission — allow it so the app can alert you of errors.
-
----
-
-## Visual indicator
-
-The menu bar icon tells you what's happening at a glance:
-
-| Icon | Meaning |
-|------|---------|
-| ✦ | Ready |
-| ⟳ | Refining your prompt… |
-| ✓ | Done — paste with ⌘V |
+> macOS may ask for **Notifications** permission on first launch — allow it so error toasts can reach you.
 
 ---
 
-## Refine again
+## How a refine works
 
-Not happy with the first result? Click **"Refine again"** to run another pass on the refined prompt. Each pass makes it sharper and more precise.
+1. Copy your rough prompt (`⌘C`) — from any app
+2. Click the menu bar glyph → **"Refine copied prompt"**
+3. Watch the icon: **idle → busy → done**
+4. Paste (`⌘V`) — the refined prompt is on your clipboard
+5. Want it sharper? Click **"Refine again"** for another pass
 
-Simple prompts usually peak at pass 2. Complex prompts (technical specs, creative briefs) can improve through 3-4 passes.
-
----
-
-## Favorites — your prompt library
-
-BarPrompter doubles as a memory of your best prompts.
-
-**Save:**
-- After every refine, you'll be asked **"Save to favorites?"** — click Save to keep it.
-- Or use **"Save current clipboard"** anytime to save whatever's currently on the clipboard.
-
-When you save, Claude generates a short title (5–8 words) so the entry is easy to recognize later. Titling falls back to the first line of the body if the API call fails.
-
-**Browse and copy:**
-- Click **✦ → Favorites ▸** for a submenu of saved prompts (newest first).
-- Click any item to copy its body to the clipboard. ✓ flashes, then ⌘V to paste.
-
-**LCARS Library window:**
-- **"Open LCARS Library…"** opens a full-color LCARS interface (orange elbow, color sidebar, panel cards) showing every saved prompt with **COPY / RENAME / EXPAND / DELETE** controls and a live filter box. Inspired by the Star Trek: TNG bridge ops display.
-
-**Edit raw JSON:**
-- **"Edit archive (TextEdit)…"** opens `favorites.json` in TextEdit. Save the file, then click **"Re-sync archive"** to pick up the changes (no need to relaunch the app).
-
-**Storage location:** `~/Library/Application Support/BarPrompter/favorites.json` — plain JSON, easy to back up or sync. If the file ever becomes malformed, BarPrompter quarantines it as `favorites.corrupt.json` and starts fresh rather than crashing.
+After every refine you'll be offered to save the result to your **Prompt Archive** with an auto-generated title and category.
 
 ---
 
-## Why BarPrompter?
+## Picking a model
 
-Unlike browser extensions that only work inside Chrome or Safari, BarPrompter works **everywhere on your Mac** — any app, any window, any context. It lives quietly in your menu bar and is always one click away.
+BarPrompter supports four provider backends. Pick one from the **AI Model** submenu — credentials are prompted on first use and stored per-provider in the macOS Keychain.
+
+| Provider | Models | Credentials needed |
+|---|---|---|
+| **Bedrock Proxy (Anthropic)** | Claude Sonnet/Opus/Haiku 4.5 | Proxy base URL + bearer token |
+| **Anthropic API (direct)** | Claude Opus/Sonnet/Haiku 4.5 | `sk-ant-…` API key |
+| **DeepSeek** | `deepseek-chat`, `deepseek-reasoner` | DeepSeek API key |
+| **Generic OpenAI-compatible** | gpt-4o / gpt-4.1 (and any compatible endpoint) | Base URL + API key |
+
+Switching providers is one click — the active provider is marked with **●** and the active model with **✓**. Each provider has its own **"Reset … credentials…"** entry inside its submenu.
+
+See [`USAGE.md`](USAGE.md#providers--models) for the full provider matrix, including how to point the generic OpenAI client at a local Ollama or LM Studio.
+
+---
+
+## The prompt library
+
+Every saved prompt lives under `~/Library/Application Support/BarPrompter/favorites.json` and is browsable three ways:
+
+- **Menu bar → Prompt Archive ▸** — fast keyboard-driven submenus, grouped by category
+- **Open LCARS Library…** — full-screen Star Trek bridge UI with filter, copy, edit, rename, move, delete
+- **Edit archive (TextEdit)…** — raw JSON, then **Re-sync archive** to reload without restarting
+
+You can also create prompts from scratch (**Create new prompt…**) and manage categories (**New category…**, **Manage categories…**).
+
+---
+
+## Visual themes
+
+Five themes ship in the box, all switchable from the **Visual skin** menu:
+
+- **LCARS** — Star Trek: TNG bridge ops (default)
+- **NES** — 8-bit pixel CRT
+- **BBS** — green-on-black phosphor terminal
+- **Dark** — modern minimal dark
+- **Light** — modern minimal light
+
+Themes change every label, glyph, divider, and dialog button — not just the colors.
+
+---
+
+## Hotkeys (system-wide)
+
+BarPrompter watches a `triggers/` folder, so you can wire any hotkey app (Raycast, Karabiner, BetterTouchTool, Hammerspoon) to a `touch` command and get global shortcuts:
+
+```bash
+touch ~/Library/Application\ Support/BarPrompter/triggers/refine
+touch ~/Library/Application\ Support/BarPrompter/triggers/save
+touch ~/Library/Application\ Support/BarPrompter/triggers/open-library
+touch ~/Library/Application\ Support/BarPrompter/triggers/create-prompt
+```
+
+The full setup walk-through is under **Hotkey setup…** in the menu, and in [`USAGE.md`](USAGE.md#hotkeys).
+
+---
+
+## Run at login
+
+To start BarPrompter automatically at login, drop a launch agent at `~/Library/LaunchAgents/com.barprompter.plist`. See [`USAGE.md`](USAGE.md#run-at-login) for the full plist template and `launchctl` commands.
+
+---
+
+## Documentation
+
+- **[USAGE.md](USAGE.md)** — end-user reference: setup, every menu item, file layout, troubleshooting
+- **[docs/menu.md](docs/menu.md)** — every menu bar option and submenu, what each one does
+- **[docs/skins.md](docs/skins.md)** — the visual theme system: how skins are structured, how to add one
+- **[docs/library.md](docs/library.md)** — the prompt library: data model, save flow, LCARS window, JSON editing
+- **[docs/providers.md](docs/providers.md)** — multi-provider model selection: Bedrock, Anthropic, DeepSeek, OpenAI-compatible
+- **[CLAUDE.md](CLAUDE.md)** — project conventions for AI-assisted edits
 
 ---
 
 ## Cost
 
-Using Claude Sonnet 4.6 at $3/M input + $15/M output tokens:
-- Each refinement ≈ 200 tokens total
-- 100 refinements/day ≈ $0.05/day
-- Negligible for personal use
-
-If you're signed in via `ant auth login` on a Claude subscription, refinements are covered by your plan.
-
----
-
-## Run at login (optional)
-
-To have BarPrompter start automatically when you log in:
-
-**1. Find your Python path:**
-```bash
-which python3
-```
-
-**2. Create the launch agent** (replace both placeholders below):
-```bash
-mkdir -p ~/Library/LaunchAgents
-
-cat > ~/Library/LaunchAgents/com.barprompter.plist << EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>com.barprompter</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>/YOUR/PYTHON/PATH</string>
-        <string>/YOUR/PATH/TO/prompt_refiner.py</string>
-    </array>
-    <key>RunAtLoad</key>
-    <true/>
-</dict>
-</plist>
-EOF
-```
-
-Replace:
-- `/YOUR/PYTHON/PATH` with the output of `which python3`
-- `/YOUR/PATH/TO/prompt_refiner.py` with the full path to your file
-
-> **No env vars needed** — credentials live in the Keychain, which is accessible to your user session at login.
-
-**3. Load it:**
-```bash
-launchctl load ~/Library/LaunchAgents/com.barprompter.plist
-```
-
-> **Note:** On first login launch, macOS will ask for **Local folder access** and **Input Monitoring** permissions — allow both.
+Refines are tiny (~200 tokens). At Anthropic Sonnet 4.5 rates ($3/M in, $15/M out), 100 refines/day costs about $0.05. DeepSeek is roughly an order of magnitude cheaper. Local models via the OpenAI-compatible provider are free.
 
 ---
 
@@ -153,19 +116,17 @@ launchctl load ~/Library/LaunchAgents/com.barprompter.plist
 
 - macOS
 - Python 3.x
-- Anthropic API key, or Bedrock proxy credentials
+- At least one provider's credentials (Bedrock proxy, Anthropic API, DeepSeek, or any OpenAI-compatible endpoint)
 
 ---
 
 ## Issues & contributions
 
-Found a bug or want to improve BarPrompter? Open an issue or submit a pull request on [GitHub](https://github.com/Apekusay/BarPrompter).
-
----
+Bugs, feature requests, PRs welcome at [github.com/Apekusay/BarPrompter](https://github.com/Apekusay/BarPrompter).
 
 ## License
 
-MIT — free to use, modify, and share. Credit appreciated!
+MIT — free to use, modify, and share. Credit appreciated.
 
 ## Screenshots
 

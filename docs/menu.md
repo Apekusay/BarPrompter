@@ -1,0 +1,230 @@
+# BarPrompter — Menu Reference
+
+Every menu item, what it does, and where the work happens. Labels shown here are the **functional names** — the actual displayed text changes per-theme (e.g. LCARS may render `Refine copied prompt` as-is, while the BBS skin draws different chrome around it). Functionality is identical across themes.
+
+The menu is organized into three sections by disabled-divider labels: **COMM**, **ARCHIVE**, and **SYSTEM**.
+
+---
+
+## Status glyph (the menu bar icon itself)
+
+The clickable glyph in the menu bar is a state indicator, not a button label.
+
+| State | Meaning |
+|---|---|
+| `glyph_idle` (e.g. `◣`) | Standby — ready for a refine |
+| `glyph_busy` | A refine, title, or category call is in flight |
+| `glyph_ok` | Last operation succeeded; reverts to idle after ~2.5s |
+
+Glyphs are theme-defined; the LCARS, NES, BBS, Dark, and Light skins each ship distinct icons.
+
+---
+
+## COMM section
+
+### Open clipboard in editor
+
+Opens the LCARS Library window with a **Clipboard Editor** panel pre-filled with the current clipboard contents. Four actions in the panel footer:
+
+| Button | Effect |
+|---|---|
+| **COPY TO CLIPBOARD** | Writes the (edited) text back to the clipboard. Header flashes "COPIED" and a notification fires. |
+| **REFINE** | Sends the panel contents to the active model with the standard refine system prompt; the result replaces the textarea on return. Buttons disable while busy; header shows "REFINING…". |
+| **SAVE TO LIBRARY** | Closes the editor and hands off to the standard save flow (auto-title + auto-categorize + commit dialog). |
+| **CLOSE** | Dismisses the panel without changing the clipboard. |
+
+Single surface for the common loop "tweak this clipboard text → maybe refine it → maybe save it → paste it." No round-trip through native dialogs; the same WebView handles everything. If the library window isn't open yet, it opens with the editor panel pre-launched.
+
+Implementation: a sibling of the existing `creator` panel sharing the same CSS, with bridge actions `clip_write` / `clip_refine` / `clip_save`. Refine runs on a worker thread and pushes the result back via `applyRefinement`.
+
+### Refine copied prompt
+
+Reads the current clipboard, sends it to the active model with a "rewrite this rough prompt clearly and actionably" system message, and writes the result back to the clipboard.
+
+- If the clipboard is empty → notification, no model call.
+- If a refine is already running → notification "Transmission in progress," no second call.
+- If credentials for the active provider aren't on file → walks you through the provider's credential prompts (see [providers.md](providers.md)). Cancelling aborts the refine.
+- After a successful refine, prompts: **Save to archive?** Choosing **Commit** kicks off the auto-title + auto-categorize flow.
+
+### Refine again
+
+Same handler as **Refine copied prompt**. The label exists as a UX cue: after pasting a refined prompt, you can re-copy and click this for a second pass.
+
+---
+
+## ARCHIVE section
+
+The archive is the prompt library — a flat list of `{id, title, body, category, created_at}` records persisted to `~/Library/Application Support/BarPrompter/favorites.json`. See [library.md](library.md) for the data model.
+
+### Commit clipboard to archive
+
+Saves the **current clipboard verbatim** as a new prompt — no refine pass. Runs the same title/category flow as a post-refine save:
+
+1. Auto-generate a 5–8 word title via the active model.
+2. Auto-suggest a category from existing categories (or propose a new one).
+3. Show a category dialog pre-filled with the suggestion. Editable.
+4. Persist on confirm; cancel discards.
+
+Useful for snapshotting prompts you wrote yourself, found online, or pasted from another tool.
+
+### Prompt Archive ▸  *(submenu)*
+
+Read-only browse view of every saved prompt, grouped by category. Each category sub-submenu is labeled `Category [NN]` (count, zero-padded). Items inside are listed newest-first as `NN ▸ Title`.
+
+**Clicking any item copies its body to the clipboard** and flashes the "ok" glyph. The submenu closes immediately.
+
+The archive menu rebuilds on every change (save / rename / move / delete / category edit / re-sync).
+
+### Open LCARS Library…
+
+Opens the full WebKit archive window. See [library.md § The LCARS Library window](library.md#the-lcars-library-window) for layout and the COPY / EDIT / RENAME / MOVE / DELETE actions inside.
+
+The window is a single shared instance — re-opening doesn't spawn a new window, it just brings the existing one to front and re-syncs.
+
+### Create new prompt…
+
+Opens the LCARS window and immediately fires its **New Prompt** editor modal. Type a title, body, and pick a category — saves directly without an LLM round-trip (no auto-title, no auto-categorize).
+
+Equivalent to opening the library and clicking the "+ NEW PROMPT" pill, but skips a click.
+
+### New category…
+
+Adds an empty category. A simple dialog asks for the name; the new category appears in the **Prompt Archive** submenu and the LCARS sidebar even with zero prompts in it.
+
+If the name already exists, no-op (notification only).
+
+### Manage categories…
+
+Bulk-edit categories via a single text-entry dialog. The dialog lists current categories with index numbers and accepts three commands:
+
+| Command | Effect |
+|---|---|
+| `+ NEW_NAME` | Add a new category |
+| `r N NEW_NAME` | Rename category #N (every prompt with the old name is updated) |
+| `d N` | Delete category #N (every prompt in it moves to **General**) |
+
+Apply runs the command and closes; **Done** dismisses without changes.
+
+> The LCARS Library window has a richer category editor (clickable rename/delete in the sidebar). This menu-bar dialog exists for keyboard-only workflows.
+
+### Edit archive (TextEdit)…
+
+Opens `favorites.json` in TextEdit. Edit by hand, save the file, then run **Re-sync archive** to load the changes.
+
+If the file doesn't exist yet, it's written first so TextEdit has something to open. See [library.md § Manual JSON editing](library.md#manual-json-editing) for the schema and rules of thumb.
+
+### Re-sync archive
+
+Re-reads `favorites.json` and refreshes:
+
+- The **Prompt Archive** submenu
+- Any open LCARS Library window
+
+No app restart needed. If the file is malformed, the corrupt copy is quarantined to `favorites.corrupt.json` and a fresh empty archive is initialized — see [library.md § Corruption recovery](library.md#corruption-recovery).
+
+---
+
+## SYSTEM section
+
+### Visual skin ▸  *(submenu)*
+
+Lists every theme defined in `themes.py`. The active theme is marked with **✓**.
+
+Switching a theme:
+
+- Updates the menu bar glyph and divider labels.
+- Updates every dialog button label (Commit / Cancel / Got it / etc.).
+- Pushes the new theme to the LCARS Library window if it's open (live, no reload needed).
+- Persists to `settings.json`.
+
+See [skins.md](skins.md) for what a theme actually controls.
+
+### AI Model ▸  *(submenu)*
+
+Two-level submenu: provider → model.
+
+**Top level** — one entry per provider (Bedrock Proxy, Anthropic API, DeepSeek, Generic OpenAI-compatible). The active provider is marked with **●**.
+
+**Per-provider sub-submenu** contains:
+
+- One entry per model in that provider's list. The active model is marked with **✓**.
+- A separator.
+- **Reset \<Provider\> credentials…** — re-prompts the provider's credential fields and overwrites the Keychain entries.
+
+Clicking a model:
+
+- Switches the active provider + model.
+- Invalidates the cached client if the provider changed (next refine builds a fresh one).
+- Persists to `settings.json`.
+- Fires a notification confirming the switch.
+
+If you click a model belonging to a provider you've never authenticated, **the credential prompt fires the next time you refine, not on the model click itself.**
+
+See [providers.md](providers.md) for the credential model and what each provider needs.
+
+### Hotkey setup…
+
+Read-only dialog with step-by-step instructions for wiring system-wide hotkeys via Apple's Shortcuts app (or any tool that can run a shell command — Raycast, Alfred, Karabiner, Hammerspoon).
+
+The mechanism: BarPrompter watches `~/Library/Application Support/BarPrompter/triggers/` every 500ms. Creating a file with one of these names fires the action and the file is immediately deleted:
+
+| Trigger filename | Action |
+|---|---|
+| `refine` | Same as **Refine copied prompt** |
+| `save` | Same as **Commit clipboard to archive** |
+| `open-library` | Same as **Open LCARS Library…** |
+| `create-prompt` | Same as **Create new prompt…** |
+
+Test from terminal: `touch ~/Library/Application\ Support/BarPrompter/triggers/open-library`.
+
+### Reset access codes…
+
+Re-runs the credential prompt for the **currently active provider only**. Equivalent to **AI Model → \<active provider\> → Reset … credentials…** but one click closer.
+
+If the prompt is cancelled, nothing changes.
+
+### Operations briefing
+
+Read-only help dialog summarizing the COMM / ARCHIVE / HOTKEYS / STATUS GLYPHS sections in one place. Useful as a quick reference; this doc is the deeper version.
+
+---
+
+## Quit
+
+Standard `rumps.quit_application` — exits the menu bar process. To prevent it from auto-relaunching, also unload the launchd agent (see [`../CLAUDE.md`](../CLAUDE.md)).
+
+---
+
+## Behind the scenes — handler map
+
+For anyone reading the source, here's where each menu item's logic lives in `prompt_refiner.py`:
+
+| Menu item | Method | Notes |
+|---|---|---|
+| Open clipboard in editor | `edit_clipboard` | Synchronous `rumps.Window`; no model call |
+| Refine copied prompt | `refine_prompt` → `_run` | Threaded; sets busy/ok glyph |
+| Refine again | `refine_prompt` | Same handler |
+| Commit clipboard to archive | `save_clipboard` → `_save_favorite_async` | Threaded title/category |
+| Prompt Archive ▸ \<item\> | `_make_copy_callback` | Closure per item |
+| Open LCARS Library… | `open_library` → `LCARSWindow.show` | Reuses existing window |
+| Create new prompt… | `create_prompt` | Opens LCARS with `auto_create=True` |
+| New category… | `new_category` | Single dialog |
+| Manage categories… | `manage_categories` → `_apply_category_command` | Parses `+ / r / d` mini-language |
+| Edit archive (TextEdit)… | `manage_favorites` | Shells `open -e` |
+| Re-sync archive | `reload_favorites` | Re-reads file, rebuilds menus |
+| Visual skin → \<theme\> | `_make_theme_callback` → `_set_theme` | Persists, repaints |
+| AI Model → \<provider\> → \<model\> | `_make_model_callback` → `_set_model` | Invalidates client on provider change |
+| AI Model → \<provider\> → Reset… | `_make_reset_provider_callback` → `_reset_provider_credentials` | Per-provider Keychain rewrite |
+| Hotkey setup… | `show_hotkeys` | Static dialog |
+| Reset access codes… | `reset_credentials` → `_reset_provider_credentials` | Active provider only |
+| Operations briefing | `show_help` | Static dialog |
+| Quit | `rumps.quit_application` | — |
+
+---
+
+## See also
+
+- [library.md](library.md) — what the archive is and how saves work
+- [providers.md](providers.md) — credential storage, provider switching
+- [skins.md](skins.md) — what "Visual skin" actually changes
+- [../USAGE.md](../USAGE.md) — end-user reference (overlap with this doc, written narratively)

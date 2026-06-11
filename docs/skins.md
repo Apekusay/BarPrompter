@@ -1,0 +1,250 @@
+# BarPrompter — Skin System
+
+BarPrompter ships five visual "skins" (themes) that change every user-facing surface — menu bar glyphs, every menu label and dialog string, and the full LCARS Library WebView. This doc explains how a skin is structured, how to switch one, and how to add your own.
+
+## Contents
+
+- [The five built-in skins](#the-five-built-in-skins)
+- [Architecture](#architecture)
+- [Where strings come from: `THEMES`](#where-strings-come-from-themes)
+- [Where colors come from: `CSS_THEMES`](#where-colors-come-from-css_themes)
+- [Window titles: `WINDOW_TITLES`](#window-titles-window_titles)
+- [How a theme switch flows](#how-a-theme-switch-flows)
+- [Adding a new skin](#adding-a-new-skin)
+- [Style notes per skin](#style-notes-per-skin)
+
+---
+
+## The five built-in skins
+
+| Key | Name | Vibe | Idle / Busy / Done glyph |
+|---|---|---|---|
+| `lcars` | LCARS | Star Trek: TNG bridge ops console | ◣ / ◐ / ◉ |
+| `nes` | NES | 8-bit Mario-era pixel CRT | ★ / ◆ / ✚ |
+| `bbs` | BBS | Green-on-black phosphor terminal | ▓ / ▒ / █ |
+| `dark` | Dark | Modern minimal dark | ● / ◐ / ✓ |
+| `light` | Light | Modern minimal light | ○ / ◑ / ✓ |
+
+LCARS is the default and the *base* skin — every other skin is implemented as a delta on top of LCARS markup.
+
+Switch from the menu bar: **Visual skin ▸ <theme name>**. The choice is persisted to `~/Library/Application Support/BarPrompter/settings.json` and restored on next launch.
+
+---
+
+## Architecture
+
+A skin in BarPrompter is **three coupled tables** in `themes.py`:
+
+```
+themes.py
+├─ THEMES          — every user-facing string, per theme
+├─ CSS_THEMES      — additional CSS appended to the LCARS stylesheet
+└─ WINDOW_TITLES   — NSWindow titles for the LCARS Library window
+```
+
+Plus two helper APIs:
+
+- `t(theme_name, key, default="")` — string lookup with fallback to LCARS, then `default`. Used everywhere in `prompt_refiner.py` as `self.t("notif_complete")` etc.
+- `THEME_ORDER` / `DEFAULT_THEME` — controls menu order and the boot-time fallback.
+
+The Library window always renders the **same LCARS HTML markup**. The body element receives a `class="theme-<name>"` (set in `lcars_window.py` at line 1324), and the per-theme CSS uses that class as a scope to override colors, fonts, borders, and ornaments.
+
+```html
+<body class="theme-bbs">  <!-- LCARS markup, BBS visuals -->
+```
+
+This separation matters: **strings are per-theme, structure is shared**. If LCARS adds a new menu label or notification, you don't have to add new HTML for the BBS skin — only an entry in the `THEMES["bbs"]` dict and (if it's a visual element) a CSS rule.
+
+---
+
+## Where strings come from: `THEMES`
+
+Each entry in `THEMES` is a flat dict of keys grouped logically:
+
+### Menu bar glyphs (3 keys)
+- `glyph_idle`, `glyph_busy`, `glyph_ok`
+
+These are the menu bar icon characters for the three states. Single Unicode glyphs work best — emoji can render at unpredictable widths.
+
+### Window title (1 key)
+- `window_title` — fallback used when `WINDOW_TITLES` doesn't override it.
+
+### Section dividers (3 keys)
+- `div_comm`, `div_archive`, `div_system`
+
+These are the disabled menu items that act as visual section headers in the menu bar dropdown. Keep them short — a long divider visibly stretches the menu width.
+
+### Quit label (1 key)
+- `quit` — text on the quit menu item ("Disengage", "Game Over", "[Q] Logoff", …).
+
+### Notification titles (14 keys, prefix `notif_`)
+
+Every `rumps.notification(...)` call uses one of these:
+
+```
+notif_complete   notif_archived    notif_updated     notif_created
+notif_resync     notif_creds       notif_fault       notif_busy
+notif_empty      notif_ed_open     notif_cat_added   notif_cat_renamed
+notif_cat_deleted  notif_theme
+```
+
+### Notification subtitles / messages (6 keys, prefix `msg_`)
+
+```
+msg_paste        msg_committed     msg_busy
+msg_empty_save   msg_empty_refine  msg_copy_first
+```
+
+### Dialog titles & messages (~16 keys, prefix `dlg_`)
+
+Every `rumps.alert` / `rumps.Window` reads its title and body from these. Keys come in pairs (`dlg_save_title` + `dlg_save_msg`).
+
+### Button labels (10 keys, prefix `btn_`)
+
+```
+btn_engage       btn_abort       btn_authorize    btn_commit
+btn_discard      btn_create      btn_cancel       btn_skip_save
+btn_apply        btn_done        btn_got_it
+```
+
+If a key is missing for a theme, `t()` falls back to LCARS. This means **you don't strictly need to fill every key** — but partial themes will leak LCARS phrasing, which usually breaks the vibe.
+
+---
+
+## Where colors come from: `CSS_THEMES`
+
+`CSS_THEMES["lcars"]` is empty — LCARS is the base, and its styles live in the inline `<style>` block of `lcars_window.py`'s HTML.
+
+For the other four themes, `CSS_THEMES[name]` is a string of CSS that gets **appended** after the LCARS stylesheet. Every rule should be scoped to `body.theme-<name>` so it doesn't leak when the user switches.
+
+The skinned surfaces are:
+
+| Selector | What it controls |
+|---|---|
+| `body.theme-X` | Top-level background, text color, font variable |
+| `.frame`, `.body`, `.top-bar`, `.bottom-bar` | Outer LCARS chrome (often hidden in non-LCARS themes) |
+| `.sidebar`, `.block`, `.stat`, `.bottom-spacer` | The colored sidebar with its info blocks |
+| `.cat-chip`, `.cat-chip-count`, `.cat-btn`, `.cat-btn--alt`, `.cat-btn--hotkey` | Category list items and action buttons |
+| `.header-row`, `.title`, `.subtitle` | Top header area |
+| `.search-row input` | Filter box |
+| `.panel`, `.panel-head`, `.panel-idx`, `.panel-cat`, `.panel-stardate`, `.panel-body`, `.panel-foot` | Per-prompt cards |
+| `.pill`, `.pill--violet`, `.pill--blue`, `.pill--alert`, `.pill--gold` | Action buttons on cards (COPY/RENAME/EXPAND/DELETE) |
+| `.creator`, `.creator-head`, `.creator-body` | Inline "create new prompt" pane |
+| `.panel-edit` | Inline rename UI |
+| `.modal`, `.modal-head`, `.modal-body` | Modals (help, hotkey setup, expand) |
+
+A handful of conventions hold across the existing themes:
+
+- **CSS custom properties** at the body level (e.g. `--font`, `--orange`) make it easy to retheme with a single declaration block; LCARS uses variable names freely so non-LCARS skins remap them by overwriting the variables.
+- **`border-radius: 0`** is set in NES and BBS to flatten LCARS's signature rounded corners.
+- **Font swaps** are done via `@import url(...)` at the top of the CSS string and a `font-family: ...` rule on `body.theme-X` (NES uses Press Start 2P + Nunito; BBS uses VT323; Dark/Light use Inter).
+- **Effects** like the BBS scanline overlay (`body.theme-bbs::before` with a `repeating-linear-gradient`) live entirely in the CSS string — no Python changes needed.
+
+---
+
+## Window titles: `WINDOW_TITLES`
+
+Per-theme NSWindow title for the LCARS Library window — overrides `THEMES[name]["window_title"]` when set. Currently defaults are sufficient and `WINDOW_TITLES` is mostly empty / unused; the `window_title` key in `THEMES` is the canonical source.
+
+---
+
+## How a theme switch flows
+
+When the user picks **Visual skin → NES**:
+
+1. `App._set_theme("nes")` runs in `prompt_refiner.py`.
+2. `self._theme = "nes"` is set, and `settings["theme"]` is persisted via `save_settings`.
+3. **Menu bar refresh** — every cached menu label is re-pulled through `self.t(...)`:
+   - Glyph (`self.title`) gets `glyph_idle`
+   - Each divider's title gets the new `div_*` strings
+   - Quit item title is updated
+   - Theme submenu rebuilt with the new active marker
+4. **Library WebView refresh** — if open, the window's body class is swapped (`document.body.className = "theme-nes"`), which immediately flips every CSS rule scoped to `body.theme-nes`.
+5. A `notif_theme`-titled notification fires.
+
+Because steps 3 and 4 only re-read string tables and toggle a CSS class, **the switch is fast and free of layout flicker** — no template reload, no WebView recreation.
+
+---
+
+## Adding a new skin
+
+Adding a skin called e.g. `vaporwave` is roughly:
+
+1. **Add the strings** to `themes.py`:
+
+   ```python
+   THEMES["vaporwave"] = {
+       "name": "Vaporwave",
+       "glyph_idle": "▽",
+       "glyph_busy": "◇",
+       "glyph_ok": "▼",
+       "window_title": "▽ AESTHETIC ARCHIVE ▽",
+       # ... fill in div_*, quit, notif_*, msg_*, dlg_*, btn_* ...
+   }
+   ```
+
+   Anything you skip falls back to LCARS phrasing.
+
+2. **Add the CSS** to `themes.py`:
+
+   ```python
+   CSS_THEMES["vaporwave"] = r"""
+   body.theme-vaporwave {
+     --font: "Major Mono Display", monospace;
+     background: linear-gradient(135deg, #ff71ce, #01cdfe) !important;
+   }
+   body.theme-vaporwave .panel { ... }
+   /* ...etc... */
+   """
+   ```
+
+   Every rule must be scoped to `body.theme-vaporwave`.
+
+3. **Register the skin** in `THEME_ORDER`:
+
+   ```python
+   THEME_ORDER = ["lcars", "nes", "bbs", "dark", "light", "vaporwave"]
+   ```
+
+   Order in this list = order in the **Visual skin** menu.
+
+4. **Restart the app.** The new skin appears in the menu, ready to pick. No `prompt_refiner.py` changes are needed — every consumer reads strings through `t()` and styles through the body class swap.
+
+### Tips for new skins
+
+- **Start by copying the closest existing skin's CSS**, then change colors. LCARS markup has a lot of nested elements; building from scratch is harder than reskinning.
+- **Use a single accent color + a neutral background**, then layer 1-2 highlight colors. Even LCARS only uses ~6 distinct colors.
+- **Test the modals and the rename inline editor** — they're easy to forget and look ugly with default CSS leaking through.
+- **Keep glyphs ≤ 2 characters** to avoid menu bar layout wobble.
+
+---
+
+## Style notes per skin
+
+### LCARS
+
+The reference theme. Every other skin is built by overriding a subset of these styles. Defining characteristics: rounded right-angle "elbow" corners, color-banded sidebar blocks (`b1`–`b5`), Antonio/Helvetica display type, and the orange/peach/lavender palette.
+
+### NES
+
+Aggressively flat — `border-radius: 0` everywhere, blocky 4px borders, Press Start 2P pixel font for headers, blue/red/green/yellow Mario palette. The trick is mapping LCARS's 5+ accent colors onto NES's 4-color limit and accepting some collisions (red and orange merge, several violets become green).
+
+### BBS
+
+`VT323` everywhere, `letter-spacing: 0`, `font-smoothing: none` for crisp pixels. Two signature decorations: the `::before` pseudo-element scanline overlay (a `repeating-linear-gradient` at z-index 9999), and ANSI-style bracket characters (`▓▒░ … ░▒▓`) injected via `::before` / `::after` content properties. Color palette is the classic 16-color BBS set: bright green for ok, yellow for emphasis, magenta for alerts, cyan for sub-headings.
+
+### Dark
+
+A modern flat dark UI. Inter font, 8px rounded corners, three-tier neutral backgrounds (`#0f1115` / `#1a1d24` / `#232730`), `#7aa2ff` accent. The goal is "looks like a normal Mac app" — minimal personality, maximal readability.
+
+### Light
+
+Mirror of Dark with inverted neutrals — `#fff` / `#f7f8fa` / `#f0f2f6` — and a slightly higher-saturation accent (`#4a6cf7`). Strings are identical to Dark; only CSS differs.
+
+---
+
+## See also
+
+- [`library.md`](library.md) — how the Library WebView is structured (what your CSS is targeting)
+- [`providers.md`](providers.md) — model/provider configuration
+- [`../USAGE.md`](../USAGE.md) — end-user reference

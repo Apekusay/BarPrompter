@@ -1,0 +1,333 @@
+# BarPrompter — User Guide
+
+Full reference for every feature. For a 30-second overview, see [README.md](README.md).
+
+## Contents
+
+- [Installation](#installation)
+- [First launch](#first-launch)
+- [Refining prompts](#refining-prompts)
+- [Providers & models](#providers--models)
+- [The prompt archive](#the-prompt-archive)
+- [LCARS Library window](#lcars-library-window)
+- [Categories](#categories)
+- [Themes](#themes)
+- [Hotkeys](#hotkeys)
+- [Run at login](#run-at-login)
+- [File layout](#file-layout)
+- [Troubleshooting](#troubleshooting)
+
+---
+
+## Installation
+
+```bash
+pip install rumps pyperclip anthropic openai keyring pyobjc-framework-WebKit
+```
+
+| Package | Purpose |
+|---|---|
+| `rumps` | Menu bar app framework |
+| `pyperclip` | Clipboard read/write |
+| `anthropic` | Claude API + Bedrock proxy support |
+| `openai` | DeepSeek + generic OpenAI-compatible providers |
+| `keyring` | macOS Keychain access for credentials |
+| `pyobjc-framework-WebKit` | LCARS Library window (HTML/CSS UI) |
+
+`openai` is only loaded if you actually pick an OpenAI-compatible provider, so it's safe to skip if you only ever use Anthropic.
+
+Run with:
+```bash
+cd /path/to/BarPrompter
+python3 prompt_refiner.py
+```
+
+A small glyph appears in your menu bar (top right). Glyph shape depends on your theme.
+
+---
+
+## First launch
+
+The app starts with no credentials. Everything is silent until you trigger a feature that needs the model — at that point you'll get a sequence of dialogs asking for your active provider's credentials. Hitting Cancel on any of them aborts.
+
+Credentials are stored in the macOS Keychain under service `BarPrompter`, namespaced per provider (e.g. `bedrock.base_url`, `anthropic.api_key`). You can audit or delete them via Keychain Access.app.
+
+If you previously used an older single-provider build, your old `bedrock_base_url` / `bedrock_auth_token` Keychain entries are migrated to the new namespaced keys automatically on first launch — nothing to do.
+
+---
+
+## Refining prompts
+
+A "refine" is a single round-trip to your selected model with a system prompt asking it to rewrite your input as a clear, actionable prompt and reply with **only** the refined text.
+
+### One-shot refine
+
+1. Copy any text (`⌘C`)
+2. Menu bar → **Refine copied prompt**
+3. Wait for the busy glyph to flip back to idle
+4. `⌘V` — the refined prompt is on your clipboard
+
+### Iterative refine
+
+After step 4 above, click **Refine again**. This re-runs the refine on whatever's currently on your clipboard — which is the previous refine. Each pass tightens the prompt.
+
+Empirically:
+- Simple asks usually peak at pass 2
+- Complex/technical briefs often improve through 3–4 passes
+
+### Save dialog
+
+When a refine completes you're prompted to save it to the archive. The app calls the model twice more (once for a 5–8 word title, once for a category suggestion) and shows you both. You can accept the suggested category, type a new one, or cancel and keep the refine off-archive.
+
+If a title or category call fails, the app falls back to the first line of the body and the **Uncategorized** bucket — refining itself never blocks on these auxiliary calls.
+
+---
+
+## Providers & models
+
+The **AI Model** menu lists every provider and its models. Active provider is marked **●**, active model **✓**. Click any model to switch — credentials for that provider are prompted on first use only.
+
+### Bedrock Proxy (Anthropic)
+
+For users behind an internal Anthropic-on-Bedrock proxy. Requires:
+- **Base URL** (e.g. `https://bedrock-proxy.internal.example.com`)
+- **Bearer token**
+
+Models: Sonnet, Opus, Haiku 4.5 with the full `anthropic.claude-…` model IDs.
+
+### Anthropic API (direct)
+
+Standard `api.anthropic.com` endpoint. Requires only:
+- **API key** (`sk-ant-…`)
+
+Models: `claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-4-5`.
+
+### DeepSeek
+
+DeepSeek's hosted API at `api.deepseek.com`. Requires:
+- **API key**
+
+Models: `deepseek-chat`, `deepseek-reasoner`. Significantly cheaper than Claude.
+
+### Generic OpenAI-compatible
+
+Catch-all for anything that speaks the OpenAI Chat Completions wire format. Works with:
+
+- **OpenAI** — base URL `https://api.openai.com/v1`, your `sk-…` key
+- **Ollama** — base URL `http://localhost:11434/v1`, any non-empty key (e.g. `ollama`)
+- **LM Studio** — base URL `http://localhost:1234/v1`, key `lm-studio`
+- **OpenRouter, Together, Groq, Fireworks, Mistral, …** — base URL + key from the provider
+
+Default models in the menu are GPT-4o / 4.1 variants. To use a different model name, pick the closest entry and the provider you talk to determines what's actually accepted — model strings are passed through verbatim.
+
+### Resetting / rotating credentials
+
+Each provider's submenu ends with **"Reset … credentials…"**. That re-prompts for the fields and overwrites the Keychain entries. The top-level **Reset access codes…** menu item resets the *currently active* provider only.
+
+---
+
+## The prompt archive
+
+Anything saved goes into `favorites.json` as a list of `{id, title, body, category, created_at}`. Three entry points:
+
+### Menu bar submenu
+
+**Prompt Archive ▸** lists categories, then prompts within each, newest first. Clicking a prompt copies its body to the clipboard and flashes the done glyph.
+
+### Save flows
+
+- **Refine → Save** dialog (after every refine)
+- **Commit clipboard to archive** — saves whatever's currently on your clipboard with auto-generated title/category
+- **Create new prompt…** — opens a dialog to type a fresh prompt body, then runs the same titling/categorizing flow
+
+### Editing
+
+- **Edit archive (TextEdit)…** opens `favorites.json` in TextEdit. Save the file, then click **Re-sync archive** to pick up the changes — no app restart needed.
+- The LCARS Library window has inline **RENAME** / **DELETE** controls per entry.
+
+If `favorites.json` ever becomes malformed, BarPrompter renames it to `favorites.corrupt.json` and starts fresh rather than crashing. You can recover by copy-pasting the readable parts back into a new `favorites.json` and clicking **Re-sync archive**.
+
+---
+
+## LCARS Library window
+
+**Open LCARS Library…** opens a full-color WebKit window styled after the Star Trek: TNG LCARS bridge interface — orange elbow, color-banded sidebar, panel cards. Each panel has:
+
+- **COPY** — push the body to clipboard
+- **RENAME** — edit title in place
+- **EXPAND** — full body view (for prompts longer than the card)
+- **DELETE** — remove from archive
+- **Filter box** — live substring filter across titles and bodies
+
+The window also re-renders when you change theme — every theme has its own LCARS-style variant.
+
+---
+
+## Categories
+
+Categories are free-text tags. Defaults to **Uncategorized** if you skip the picker.
+
+- **New category…** — adds an empty category to the list (so it shows up in suggestion dropdowns even before any prompt uses it)
+- **Manage categories…** — rename or delete categories. Deleting a category moves its prompts to **Uncategorized**.
+
+The model gets a list of your existing categories every time it's asked to suggest one, so it'll prefer reusing a category over inventing a new one. You can always override its suggestion in the save dialog.
+
+---
+
+## Themes
+
+**Visual skin** menu. Five themes:
+
+| Theme | Vibe | Glyph (idle) |
+|---|---|---|
+| **LCARS** | Star Trek: TNG bridge ops | ◣ |
+| **NES** | 8-bit pixel / CRT | ▣ |
+| **BBS** | Green phosphor terminal | ▌ |
+| **Dark** | Modern minimal dark | ◆ |
+| **Light** | Modern minimal light | ◇ |
+
+Switching themes updates: menu bar glyphs (idle/busy/done), every menu label that has a thematic equivalent, dialog titles and button labels, and the LCARS Library window CSS.
+
+The theme choice persists across launches in `settings.json`.
+
+---
+
+## Hotkeys
+
+BarPrompter has no native hotkey system — instead it watches a folder every 500ms for "trigger files." Any external tool that can `touch` a file can drive BarPrompter.
+
+### Available triggers
+
+| Trigger file | Action |
+|---|---|
+| `triggers/refine` | Run **Refine copied prompt** |
+| `triggers/save` | Run **Commit clipboard to archive** |
+| `triggers/open-library` | Open the LCARS Library window |
+| `triggers/create-prompt` | Open the **Create new prompt…** dialog |
+
+Trigger files are deleted as soon as they're processed.
+
+### Wiring up shortcuts
+
+**Raycast** (Script Command): create a shell script command:
+```bash
+#!/bin/bash
+touch "$HOME/Library/Application Support/BarPrompter/triggers/refine"
+```
+Assign a hotkey in Raycast preferences.
+
+**Karabiner-Elements**: bind a complex modification to `shell_command`:
+```json
+{
+  "shell_command": "touch \"$HOME/Library/Application Support/BarPrompter/triggers/refine\""
+}
+```
+
+**BetterTouchTool**: action **Execute Shell Script / Task**, with the same `touch` command.
+
+**Hammerspoon**: in `init.lua`,
+```lua
+hs.hotkey.bind({"cmd","alt"}, "R", function()
+  os.execute("touch ~/Library/Application\\ Support/BarPrompter/triggers/refine")
+end)
+```
+
+The same pattern works for any of the four trigger files. The full text is also available inside the app under **Hotkey setup…**.
+
+---
+
+## Run at login
+
+Create `~/Library/LaunchAgents/com.barprompter.plist`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.barprompter</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/path/to/python3</string>
+        <string>/path/to/BarPrompter/prompt_refiner.py</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/tmp/barprompter.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/barprompter.err.log</string>
+</dict>
+</plist>
+```
+
+- Replace the python path with `which python3`
+- Replace the script path with the absolute path to `prompt_refiner.py`
+- If you use a venv, point at `<venv>/bin/python` directly — venvs aren't activated for launchd processes
+
+Load it:
+```bash
+launchctl load ~/Library/LaunchAgents/com.barprompter.plist
+```
+
+To restart after edits:
+```bash
+launchctl unload ~/Library/LaunchAgents/com.barprompter.plist
+launchctl load ~/Library/LaunchAgents/com.barprompter.plist
+```
+
+Stderr lands in `/tmp/barprompter.err.log` — your first stop when something silently breaks.
+
+> On first login launch, macOS may ask for **Notifications** and (depending on your hotkey tools) **Input Monitoring** — allow both.
+
+---
+
+## File layout
+
+| Path | Purpose |
+|---|---|
+| `~/Library/Application Support/BarPrompter/favorites.json` | The prompt archive (titles, bodies, categories) |
+| `~/Library/Application Support/BarPrompter/settings.json` | Active theme, provider, model |
+| `~/Library/Application Support/BarPrompter/triggers/` | Watched folder for hotkey trigger files |
+| `~/Library/Application Support/BarPrompter/favorites.corrupt.json` | Quarantined favorites if JSON parse fails |
+| Keychain → `BarPrompter` service | All provider credentials |
+
+All app state is plain text or Keychain — easy to back up, sync (with caution for `favorites.json`), and inspect.
+
+---
+
+## Troubleshooting
+
+**Menu bar glyph never appears.**
+Check `/tmp/barprompter.err.log` if running under launchd, or stderr in your terminal otherwise. Most common cause: missing dependency (`rumps`, `pyobjc-framework-WebKit`).
+
+**"Client init failed" notification on switching provider.**
+The OpenAI-compatible providers raise this if `pip install openai` hasn't been run. Install it and switch provider again.
+
+**Refine never returns / busy glyph stuck.**
+Wrong credentials or unreachable provider endpoint. Open the provider's submenu → **Reset … credentials…** to re-enter. For Bedrock proxies, double-check the bearer token isn't expired.
+
+**Triggers not firing.**
+The triggers folder is created on first launch. If you `touch` a file before BarPrompter has run once, the folder won't exist. Run the app, then try again. Files are deleted ~500ms after creation; if a file persists, the app isn't running or its trigger watcher crashed (check stderr).
+
+**LCARS Library window is blank.**
+Most often a missing `pyobjc-framework-WebKit`. Install it and reopen the window.
+
+**`favorites.json` was renamed to `favorites.corrupt.json`.**
+JSON parse failure on startup. Open both files in a text editor, copy salvageable entries from the corrupt file into a new `favorites.json` matching the original schema, then **Re-sync archive**.
+
+**I want to wipe everything and start over.**
+```bash
+rm -rf ~/Library/Application\ Support/BarPrompter/
+# Then in Keychain Access, search "BarPrompter" and delete all matching items.
+```
+
+---
+
+## See also
+
+- [README.md](README.md) — overview and quick start
+- [CLAUDE.md](CLAUDE.md) — conventions for AI-assisted code edits

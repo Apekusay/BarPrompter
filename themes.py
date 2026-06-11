@@ -72,6 +72,9 @@ THEMES = {
         "dlg_no_cat_msg": "Create one with 'New category…' first.",
         "dlg_help_title": "LCARS // Operations Briefing",
         "dlg_hotkeys_title": "LCARS // Hotkey Setup",
+        "dlg_edit_clip_title": "LCARS // Edit Buffer",
+        "dlg_edit_clip_msg": "Modify the buffer contents. Commit re-seals it to the clipboard.",
+        "msg_clip_saved": "Buffer rewritten",
 
         # Button labels
         "btn_engage": "Engage",
@@ -139,6 +142,9 @@ THEMES = {
         "dlg_no_cat_msg": "Create one with 'New category…' first.",
         "dlg_help_title": "★ Player's Guide",
         "dlg_hotkeys_title": "★ Hotkey Setup",
+        "dlg_edit_clip_title": "★ Edit Your Stash",
+        "dlg_edit_clip_msg": "Tweak the text below. Hit Grab it to copy back to clipboard.",
+        "msg_clip_saved": "Stash updated!",
 
         "btn_engage": "Go!",
         "btn_abort": "Back",
@@ -205,6 +211,9 @@ THEMES = {
         "dlg_no_cat_msg": "Create one with 'New category…' first.",
         "dlg_help_title": "[HELP] Operator Guide",
         "dlg_hotkeys_title": "[HOTKEY] Setup",
+        "dlg_edit_clip_title": "[EDIT] Buffer Contents",
+        "dlg_edit_clip_msg": "Edit buffer below. Upload writes it back to clipboard.",
+        "msg_clip_saved": "Buffer rewritten",
 
         "btn_engage": "[Y] OK",
         "btn_abort": "[N] No",
@@ -271,6 +280,9 @@ THEMES = {
         "dlg_no_cat_msg": "Create one with 'New category…' first.",
         "dlg_help_title": "How to use",
         "dlg_hotkeys_title": "Hotkey Setup",
+        "dlg_edit_clip_title": "Edit Clipboard",
+        "dlg_edit_clip_msg": "Edit the text below. Saving copies it back to your clipboard.",
+        "msg_clip_saved": "Clipboard updated",
 
         "btn_engage": "OK",
         "btn_abort": "Cancel",
@@ -338,6 +350,9 @@ THEMES = {
         "dlg_no_cat_msg": "Create one with 'New category…' first.",
         "dlg_help_title": "How to use",
         "dlg_hotkeys_title": "Hotkey Setup",
+        "dlg_edit_clip_title": "Edit Clipboard",
+        "dlg_edit_clip_msg": "Edit the text below. Saving copies it back to your clipboard.",
+        "msg_clip_saved": "Clipboard updated",
 
         "btn_engage": "OK",
         "btn_abort": "Cancel",

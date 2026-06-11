@@ -4,20 +4,18 @@ Copy your rough prompt (Cmd+C), click ◣ in menu bar, hit Refine.
 Refined prompt is silently copied to clipboard — paste with Cmd+V.
 
 Requirements:
-    pip install rumps pyperclip anthropic keyring
+    pip install rumps pyperclip anthropic openai keyring pyobjc-framework-WebKit
 
 Credentials are stored securely in the macOS Keychain (service: "BarPrompter").
-On first run you'll be prompted for your Bedrock proxy URL and bearer token.
-Use the "Reset access codes…" menu item to update them later.
+Multiple providers are supported (Bedrock proxy, Anthropic direct, DeepSeek,
+generic OpenAI-compatible) — pick provider + model from the "AI Model" submenu.
+Each provider's credentials are prompted on first use and stored separately.
 
 Favorites (the Prompt Archive) are stored as JSON in
 ~/Library/Application Support/BarPrompter/.
-
-Override the model with the BARPROMPTER_MODEL env var.
 """
 
 import json
-import os
 import subprocess
 import threading
 import time
@@ -25,20 +23,24 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-import anthropic
 import keyring
 import pyperclip
 import rumps
 
 from lcars_window import LCARSWindow
 from themes import THEMES, THEME_ORDER, DEFAULT_THEME, t as _t
+from providers import (
+    PROVIDERS,
+    PROVIDER_ORDER,
+    load_creds,
+    save_creds,
+    clear_creds,
+    migrate_legacy_bedrock,
+    build_client,
+    call_chat,
+)
 
-KEYCHAIN_SERVICE = "BarPrompter"
-KEY_BASE_URL = "bedrock_base_url"
-KEY_AUTH_TOKEN = "bedrock_auth_token"
-
-DEFAULT_MODEL = "anthropic.claude-sonnet-4-5-20250929-v1:0"
-MODEL = os.getenv("BARPROMPTER_MODEL", DEFAULT_MODEL)
+DEFAULT_PROVIDER = "bedrock"
 SYSTEM_PROMPT = "You are a prompt engineer. The user gives you a rough prompt. Rewrite it to be clear, specific and actionable. Reply with ONLY the refined prompt — no explanation, no intro, no quotes."
 TITLE_PROMPT = "Generate a 5-8 word title that summarizes the following prompt. Reply with ONLY the title — no quotes, no punctuation, no explanation."
 CATEGORY_PROMPT_TEMPLATE = (
@@ -62,15 +64,27 @@ STATUS_RESET_DELAY = 2.5
 
 
 def load_settings():
+    defaults = {
+        "theme": DEFAULT_THEME,
+        "provider": DEFAULT_PROVIDER,
+        "model": PROVIDERS[DEFAULT_PROVIDER]["default_model"],
+    }
     if not SETTINGS_PATH.exists():
-        return {"theme": DEFAULT_THEME}
+        return defaults
     try:
         data = json.loads(SETTINGS_PATH.read_text())
         if data.get("theme") not in THEME_ORDER:
             data["theme"] = DEFAULT_THEME
+        if data.get("provider") not in PROVIDERS:
+            data["provider"] = DEFAULT_PROVIDER
+        prov = data["provider"]
+        if data.get("model") not in PROVIDERS[prov]["models"]:
+            data["model"] = PROVIDERS[prov]["default_model"]
+        for k, v in defaults.items():
+            data.setdefault(k, v)
         return data
     except Exception:
-        return {"theme": DEFAULT_THEME}
+        return defaults
 
 
 def save_settings(settings):
@@ -78,6 +92,7 @@ def save_settings(settings):
     SETTINGS_PATH.write_text(json.dumps(settings, indent=2))
 
 # ── LCARS labels ────────────────────────────────────────
+LBL_EDIT_CLIPBOARD = "Open clipboard in editor"
 LBL_REFINE = "Refine copied prompt"
 LBL_REFINE_AGAIN = "Refine again"
 LBL_SAVE_CLIP = "Commit clipboard to archive"
@@ -92,6 +107,7 @@ LBL_HOTKEYS = "Hotkey setup…"
 LBL_RESET_CREDS = "Reset access codes…"
 LBL_HELP = "Operations briefing"
 LBL_THEME = "Visual skin"
+LBL_MODEL = "AI Model"
 
 
 HOTKEY_INSTRUCTIONS_TEXT = (
@@ -132,62 +148,25 @@ def stardate(dt=None):
     return dt.strftime("%Y.%j")
 
 
-def load_credentials():
-    base_url = keyring.get_password(KEYCHAIN_SERVICE, KEY_BASE_URL)
-    token = keyring.get_password(KEYCHAIN_SERVICE, KEY_AUTH_TOKEN)
-    return base_url, token
-
-
-def save_credentials(base_url, token):
-    keyring.set_password(KEYCHAIN_SERVICE, KEY_BASE_URL, base_url)
-    keyring.set_password(KEYCHAIN_SERVICE, KEY_AUTH_TOKEN, token)
-
-
-def clear_credentials():
-    for k in (KEY_BASE_URL, KEY_AUTH_TOKEN):
-        try:
-            keyring.delete_password(KEYCHAIN_SERVICE, k)
-        except keyring.errors.PasswordDeleteError:
-            pass
-
-
-def prompt_for_credentials(theme=DEFAULT_THEME):
-    """Show two rumps.Window dialogs to collect base URL + token."""
-    url_win = rumps.Window(
-        title=_t(theme, "dlg_url"),
-        message=_t(theme, "dlg_url_msg"),
-        default_text="",
-        ok=_t(theme, "btn_engage"),
-        cancel=_t(theme, "btn_abort"),
-        dimensions=(420, 24),
-    )
-    r = url_win.run()
-    if not r.clicked or not r.text.strip():
-        return None, None
-    base_url = r.text.strip()
-
-    token_win = rumps.Window(
-        title=_t(theme, "dlg_token"),
-        message=_t(theme, "dlg_token_msg"),
-        default_text="",
-        ok=_t(theme, "btn_authorize"),
-        cancel=_t(theme, "btn_abort"),
-        dimensions=(420, 80),
-    )
-    r = token_win.run()
-    if not r.clicked or not r.text.strip():
-        return None, None
-    return base_url, r.text.strip()
-
-
-def build_client(base_url, token):
-    return anthropic.AnthropicBedrock(
-        base_url=base_url,
-        default_headers={"Authorization": f"Bearer {token}"},
-        aws_access_key="skip",
-        aws_secret_key="skip",
-        aws_region="us-east-1",
-    )
+def prompt_for_provider_credentials(provider_key, theme=DEFAULT_THEME):
+    """Walk the provider's cred_fields, show one Window per field. Returns dict or None."""
+    fields = PROVIDERS[provider_key]["cred_fields"]
+    pname = PROVIDERS[provider_key]["name"]
+    creds = {}
+    for field, label, _secret in fields:
+        win = rumps.Window(
+            title=f"{pname} — {label}",
+            message=f"Enter {label} for {pname}.",
+            default_text="",
+            ok=_t(theme, "btn_authorize"),
+            cancel=_t(theme, "btn_abort"),
+            dimensions=(440, 60),
+        )
+        r = win.run()
+        if not r.clicked or not r.text.strip():
+            return None
+        creds[field] = r.text.strip()
+    return creds
 
 
 def load_favorites():
@@ -227,39 +206,35 @@ def save_favorites(items, categories):
     ))
 
 
-def suggest_category(client, body, existing):
-    """Ask Claude for a single category. Falls back to DEFAULT_CATEGORY on failure."""
+def suggest_category(provider_key, client, model, body, existing):
+    """Ask the active model for a single category. Falls back to DEFAULT_CATEGORY on failure."""
     try:
         listing = "\n".join(f"- {c}" for c in existing) or f"- {DEFAULT_CATEGORY}"
-        response = client.messages.create(
-            model=MODEL,
-            max_tokens=16,
+        out = call_chat(
+            provider_key, client, model,
             system=CATEGORY_PROMPT_TEMPLATE.format(existing=listing),
-            messages=[{"role": "user", "content": body}],
+            user=body,
+            max_tokens=16,
         )
-        for block in response.content:
-            if block.type == "text":
-                cat = block.text.strip().strip('"').strip("'").strip(".")
-                if cat:
-                    return cat
+        cat = out.strip().strip('"').strip("'").strip(".")
+        if cat:
+            return cat
     except Exception:
         pass
     return DEFAULT_CATEGORY
 
 
-def generate_title(client, body):
+def generate_title(provider_key, client, model, body):
     try:
-        response = client.messages.create(
-            model=MODEL,
-            max_tokens=32,
+        out = call_chat(
+            provider_key, client, model,
             system=TITLE_PROMPT,
-            messages=[{"role": "user", "content": body}],
+            user=body,
+            max_tokens=32,
         )
-        for block in response.content:
-            if block.type == "text":
-                title = block.text.strip().strip('"').strip("'")
-                if title:
-                    return title
+        title = out.strip().strip('"').strip("'")
+        if title:
+            return title
     except Exception:
         pass
     fallback = body.strip().splitlines()[0] if body.strip() else "Untitled"
@@ -274,19 +249,25 @@ def _disabled_divider(text):
 
 class App(rumps.App):
     def __init__(self):
+        migrate_legacy_bedrock()
         self._settings = load_settings()
         self._theme = self._settings.get("theme", DEFAULT_THEME)
+        self._provider = self._settings.get("provider", DEFAULT_PROVIDER)
+        self._model = self._settings.get("model", PROVIDERS[self._provider]["default_model"])
         super().__init__(self.t("glyph_idle"), quit_button=None)
         self._archive_menu = rumps.MenuItem(LBL_ARCHIVE)
         self._archive_menu.add(rumps.MenuItem("(syncing…)"))
         self._theme_menu = rumps.MenuItem(LBL_THEME)
         self._theme_menu.add(rumps.MenuItem("(loading…)"))
+        self._model_menu = rumps.MenuItem(LBL_MODEL)
+        self._model_menu.add(rumps.MenuItem("(loading…)"))
         self._div_comm = _disabled_divider(self.t("div_comm"))
         self._div_archive = _disabled_divider(self.t("div_archive"))
         self._div_system = _disabled_divider(self.t("div_system"))
         self._quit_item = rumps.MenuItem(self.t("quit"), callback=rumps.quit_application)
         self.menu = [
             self._div_comm,
+            rumps.MenuItem(LBL_EDIT_CLIPBOARD, callback=self.edit_clipboard),
             rumps.MenuItem(LBL_REFINE, callback=self.refine_prompt),
             rumps.MenuItem(LBL_REFINE_AGAIN, callback=self.refine_prompt),
             None,
@@ -302,6 +283,7 @@ class App(rumps.App):
             None,
             self._div_system,
             self._theme_menu,
+            self._model_menu,
             rumps.MenuItem(LBL_HOTKEYS, callback=self.show_hotkeys),
             rumps.MenuItem(LBL_RESET_CREDS, callback=self.reset_credentials),
             rumps.MenuItem(LBL_HELP, callback=self.show_help),
@@ -309,8 +291,10 @@ class App(rumps.App):
             self._quit_item,
         ]
         self._build_theme_menu()
+        self._build_model_menu()
         self._busy = False
         self._client = None
+        self._client_provider = None
         self._favorites, self._categories = load_favorites()
         self._lcars = LCARSWindow(on_message=self._handle_lcars_message, initial_theme=self._theme)
         self._rebuild_archive_menu()
@@ -322,6 +306,70 @@ class App(rumps.App):
     # ── Theme helpers ────────────────────────────────────
     def t(self, key, default=""):
         return _t(self._theme, key, default)
+
+    def _build_model_menu(self):
+        self._model_menu.clear()
+        for pk in PROVIDER_ORDER:
+            prov = PROVIDERS[pk]
+            is_active_provider = (pk == self._provider)
+            prov_label = prov["name"] + ("  ●" if is_active_provider else "")
+            sub = rumps.MenuItem(prov_label)
+            for m in prov["models"]:
+                check = "  ✓" if (is_active_provider and m == self._model) else ""
+                sub.add(rumps.MenuItem(m + check, callback=self._make_model_callback(pk, m)))
+            sub.add(None)
+            sub.add(rumps.MenuItem(
+                f"Reset {prov['name']} credentials…",
+                callback=self._make_reset_provider_callback(pk),
+            ))
+            self._model_menu.add(sub)
+
+    def _make_model_callback(self, provider_key, model):
+        def _set(_):
+            self._set_model(provider_key, model)
+        return _set
+
+    def _make_reset_provider_callback(self, provider_key):
+        def _reset(_):
+            self._reset_provider_credentials(provider_key)
+        return _reset
+
+    def _set_model(self, provider_key, model):
+        if provider_key == self._provider and model == self._model:
+            return
+        provider_changed = provider_key != self._provider
+        self._provider = provider_key
+        self._model = model
+        self._settings["provider"] = provider_key
+        self._settings["model"] = model
+        save_settings(self._settings)
+        if provider_changed:
+            self._client = None
+            self._client_provider = None
+        self._build_model_menu()
+        rumps.notification(
+            self.t("notif_creds") if hasattr(self, "_quit_item") else "Model",
+            PROVIDERS[provider_key]["name"],
+            model,
+        )
+
+    def _reset_provider_credentials(self, provider_key):
+        creds = prompt_for_provider_credentials(provider_key, self._theme)
+        if not creds:
+            return
+        save_creds(provider_key, creds)
+        if provider_key == self._provider:
+            try:
+                self._client = build_client(provider_key, creds)
+                self._client_provider = provider_key
+            except Exception as e:
+                rumps.notification(self.t("notif_fault"), "Client init failed", str(e))
+                return
+        rumps.notification(
+            self.t("notif_creds"),
+            f"{PROVIDERS[provider_key]['name']} credentials saved",
+            f"Stardate {stardate()}",
+        )
 
     def _build_theme_menu(self):
         self._theme_menu.clear()
@@ -406,32 +454,33 @@ class App(rumps.App):
             threading.Thread(target=_reset, daemon=True).start()
 
     def _ensure_client(self):
-        if self._client is not None:
+        if self._client is not None and self._client_provider == self._provider:
             return True
-        base_url, token = load_credentials()
-        if not base_url or not token:
-            base_url, token = prompt_for_credentials(self._theme)
-            if not base_url or not token:
+        creds = load_creds(self._provider)
+        if not creds:
+            creds = prompt_for_provider_credentials(self._provider, self._theme)
+            if not creds:
                 rumps.alert(
                     self.t("dlg_authz_title"),
                     self.t("dlg_authz_msg"),
                 )
                 return False
-            save_credentials(base_url, token)
-        self._client = build_client(base_url, token)
+            save_creds(self._provider, creds)
+        try:
+            self._client = build_client(self._provider, creds)
+            self._client_provider = self._provider
+        except Exception as e:
+            rumps.notification(self.t("notif_fault"), "Client init failed", str(e))
+            return False
         return True
 
     def refine(self, text):
-        response = self._client.messages.create(
-            model=MODEL,
-            max_tokens=1024,
+        return call_chat(
+            self._provider, self._client, self._model,
             system=SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": text}],
+            user=text,
+            max_tokens=1024,
         )
-        for block in response.content:
-            if block.type == "text":
-                return block.text.strip()
-        return ""
 
     def _rebuild_archive_menu(self):
         self._archive_menu.clear()
@@ -490,8 +539,8 @@ class App(rumps.App):
             self._busy = True
             self._set_status("busy", reset=False)
             try:
-                title = generate_title(self._client, body)
-                suggested = suggest_category(self._client, body, self._categories)
+                title = generate_title(self._provider, self._client, self._model, body)
+                suggested = suggest_category(self._provider, self._client, self._model, body, self._categories)
                 category = self._prompt_category(title, suggested)
                 if category is None:
                     self._set_status("idle", reset=False)
@@ -540,6 +589,19 @@ class App(rumps.App):
             return None
         text = (r.text or "").strip()
         return text or DEFAULT_CATEGORY
+
+    @rumps.clicked(LBL_EDIT_CLIPBOARD)
+    def edit_clipboard(self, _):
+        current = pyperclip.paste()
+        self._lcars.show(
+            {
+                "favorites": self._favorites,
+                "categories": self._categories,
+                "theme": self._theme,
+            },
+            auto_edit_clip=True,
+            clip_text=current,
+        )
 
     @rumps.clicked(LBL_REFINE)
     def refine_prompt(self, _):
@@ -713,6 +775,10 @@ class App(rumps.App):
             if getattr(self._lcars, "_fire_create_on_ready", False):
                 self._lcars._fire_create_on_ready = False
                 self._lcars.fire_create_now()
+            queued_clip = getattr(self._lcars, "_fire_clip_on_ready", None)
+            if queued_clip is not None:
+                self._lcars._fire_clip_on_ready = None
+                self._lcars.open_clipboard_editor(queued_clip)
             return
         if action == "theme_changed":
             new_theme = msg.get("theme")
@@ -799,6 +865,45 @@ class App(rumps.App):
                     break
             self._persist()
             return
+        if action == "clip_write":
+            body = msg.get("body") or ""
+            pyperclip.copy(body)
+            self._set_status("ok")
+            rumps.notification(
+                self.t("notif_complete"),
+                self.t("msg_clip_saved"),
+                self.t("msg_paste"),
+            )
+            self._lcars.clip_busy_done("CLIPBOARD EDITOR — COPIED")
+            return
+        if action == "clip_refine":
+            body = msg.get("body") or ""
+            if not body.strip() or not self._ensure_client():
+                self._lcars.clip_busy_done()
+                return
+            def _work_refine():
+                prev_busy = self._busy
+                self._busy = True
+                self._set_status("busy", reset=False)
+                try:
+                    refined = self.refine(body)
+                    self._lcars.push_refinement(refined)
+                    self._set_status("ok")
+                except Exception as e:
+                    self._lcars.clip_busy_done()
+                    rumps.notification(self.t("notif_fault"), "Refinement failed", str(e))
+                finally:
+                    self._busy = prev_busy
+            threading.Thread(target=_work_refine, daemon=True).start()
+            return
+        if action == "clip_save":
+            body = msg.get("body") or ""
+            if not body.strip():
+                self._lcars.clip_busy_done()
+                return
+            self._lcars.close_clipboard_editor()
+            self._save_favorite_async(body)
+            return
         if action == "new_category":
             name = (msg.get("name") or "").strip()
             if name and name not in self._categories:
@@ -838,16 +943,7 @@ class App(rumps.App):
 
     @rumps.clicked(LBL_RESET_CREDS)
     def reset_credentials(self, _):
-        base_url, token = prompt_for_credentials(self._theme)
-        if not base_url or not token:
-            return
-        save_credentials(base_url, token)
-        self._client = build_client(base_url, token)
-        rumps.notification(
-            self.t("notif_creds"),
-            "Credentials saved",
-            f"Stardate {stardate()}",
-        )
+        self._reset_provider_credentials(self._provider)
 
     def _run(self):
         self._busy = True

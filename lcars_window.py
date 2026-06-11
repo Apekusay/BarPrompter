@@ -508,6 +508,88 @@ body {
   margin-top: 4px;
 }
 
+/* ── CATEGORY MANAGER ── */
+.cat-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.cat-rows::-webkit-scrollbar { width: 8px; }
+.cat-rows::-webkit-scrollbar-thumb { background: var(--orange); border-radius: 4px; }
+.cat-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(255, 153, 51, 0.08);
+  border: 1px solid var(--orange);
+  border-radius: 0 12px 12px 0;
+}
+.cat-row.editing { border-color: var(--gold); background: rgba(255, 204, 102, 0.10); }
+.cat-row.confirming { border-color: var(--tomato); background: rgba(255, 85, 85, 0.10); }
+.cat-row-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--white);
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cat-row-count {
+  background: var(--black);
+  color: var(--gold);
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.cat-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.cat-row-actions .pill { padding: 4px 10px; font-size: 0.7rem; min-height: 24px; }
+.cat-row-edit {
+  flex: 1;
+  background: var(--gray);
+  color: var(--white);
+  border: 2px solid var(--gold);
+  border-radius: 0 10px 10px 0;
+  padding: 4px 10px;
+  font-family: var(--font);
+  font-size: 0.9rem;
+  outline: none;
+}
+.cat-row-confirm {
+  flex: 1;
+  color: var(--tomato);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+.cat-add-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--orange);
+}
+.cat-add-row input {
+  flex: 1;
+  background: var(--gray);
+  color: var(--white);
+  border: 2px solid var(--orange);
+  border-radius: 0 12px 12px 0;
+  padding: 6px 12px;
+  font-family: var(--font);
+  font-size: 0.9rem;
+  outline: none;
+}
+.cat-add-row input:focus { border-color: var(--gold); }
+
 /* ── PANEL CARD ── */
 .panel {
   border: 2px solid var(--orange);
@@ -736,8 +818,7 @@ body {
       <div class="block b3" style="cursor:pointer" onclick="setCat('__all__')">ALL ▸</div>
       <div id="cat-list" class="cat-list"></div>
       <div class="cat-actions">
-        <button class="cat-btn" onclick="newCategory()">＋ NEW CAT</button>
-        <button class="cat-btn cat-btn--alt" onclick="manageCats()">⚙ MANAGE</button>
+        <button class="cat-btn cat-btn--alt" onclick="manageCats()">⚙ MANAGE CATEGORIES</button>
         <button class="cat-btn cat-btn--hotkey" onclick="showHotkeys()">⌘ HOTKEYS</button>
       </div>
       <div class="bottom-spacer"></div>
@@ -779,6 +860,40 @@ body {
           <div class="creator-foot">
             <button class="pill" onclick="commitCreate()">COMMIT</button>
             <button class="pill pill--alert" onclick="cancelCreate()">CANCEL</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="creator cat-manager" id="cat-manager">
+        <div class="creator-head">
+          <span>CATEGORIES</span>
+          <span class="creator-sd"><span id="cat-count">0</span> ON FILE</span>
+        </div>
+        <div class="creator-body">
+          <div class="cat-rows" id="cat-rows"></div>
+          <div class="cat-add-row">
+            <input id="cat-add-input" type="text" placeholder="New category name…" />
+            <button class="pill pill--gold" onclick="catAdd()">＋ ADD</button>
+          </div>
+          <div class="creator-foot">
+            <button class="pill pill--alert" onclick="catManagerClose()">DONE</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="creator clip-editor" id="clip-editor">
+        <div class="creator-head">
+          <span id="clip-editor-status">CLIPBOARD EDITOR</span>
+          <span class="creator-sd">BUFFER</span>
+        </div>
+        <div class="creator-body">
+          <label>BODY (live clipboard buffer)</label>
+          <textarea id="clip-editor-body" placeholder="Clipboard contents…"></textarea>
+          <div class="creator-foot">
+            <button class="pill" id="clip-btn-copy" onclick="clipCopy()">COPY TO CLIPBOARD</button>
+            <button class="pill pill--gold" id="clip-btn-refine" onclick="clipRefine()">REFINE</button>
+            <button class="pill pill--violet" id="clip-btn-save" onclick="clipSave()">SAVE TO LIBRARY</button>
+            <button class="pill pill--alert" onclick="clipClose()">CLOSE</button>
           </div>
         </div>
       </div>
@@ -988,38 +1103,126 @@ function setCat(c) {
   render();
 }
 
-function newCategory() {
-  const name = prompt("New category name:");
-  if (name && name.trim()) {
-    send("new_category", {name: name.trim()});
+function newCategory() { openCatManager(true); }
+function manageCats()  { openCatManager(false); }
+
+function openCatManager(focusAdd) {
+  const el = document.getElementById("cat-manager");
+  renderCatRows();
+  document.getElementById("cat-add-input").value = "";
+  el.classList.add("open");
+  document.getElementById("list").style.display = "none";
+  el.scrollIntoView({behavior: "smooth", block: "start"});
+  if (focusAdd) {
+    setTimeout(() => document.getElementById("cat-add-input").focus(), 100);
   }
 }
 
-function manageCats() {
-  if (!CATEGORIES.length) { alert("No categories yet."); return; }
-  const choice = prompt(
-    "Categories:\n" + CATEGORIES.map((c,i) => (i+1) + ". " + c).join("\n") +
-    "\n\nType:\n  rename N\n  delete N"
-  );
-  if (!choice) return;
-  const parts = choice.trim().split(/\s+/);
-  const op = parts[0].toLowerCase();
-  const idx = parseInt(parts[1], 10) - 1;
-  if (isNaN(idx) || idx < 0 || idx >= CATEGORIES.length) {
-    alert("Invalid number"); return;
-  }
-  const old = CATEGORIES[idx];
-  if (op === "rename") {
-    const next = prompt("Rename '" + old + "' to:");
-    if (next && next.trim()) send("rename_category", {old, new: next.trim()});
-  } else if (op === "delete") {
-    if (confirm("Delete category '" + old + "'? Prompts in it will move to General.")) {
-      send("delete_category", {name: old});
-    }
-  } else {
-    alert("Unknown command. Use 'rename N' or 'delete N'.");
-  }
+function catManagerClose() {
+  document.getElementById("cat-manager").classList.remove("open");
+  document.getElementById("list").style.display = "";
 }
+
+function renderCatRows() {
+  const wrap = document.getElementById("cat-rows");
+  document.getElementById("cat-count").textContent = String(CATEGORIES.length);
+  const counts = {};
+  FAVORITES.forEach(x => {
+    const c = x.category || "General";
+    counts[c] = (counts[c] || 0) + 1;
+  });
+  if (!CATEGORIES.length) {
+    wrap.innerHTML = '<div class="empty" style="padding:1rem 0">NO CATEGORIES — ADD ONE BELOW</div>';
+    return;
+  }
+  wrap.innerHTML = CATEGORIES.map((c, i) => {
+    const n = counts[c] || 0;
+    const safe = escapeHtml(c);
+    const attr = escapeAttr(c);
+    return `
+      <div class="cat-row" data-cat="${attr}" data-idx="${i}">
+        <span class="cat-row-name">${safe}</span>
+        <span class="cat-row-count">${n}</span>
+        <span class="cat-row-actions">
+          <button class="pill pill--violet" onclick="catStartRename(${i})">RENAME</button>
+          <button class="pill pill--alert" onclick="catStartDelete(${i})">DELETE</button>
+        </span>
+      </div>`;
+  }).join("");
+}
+
+function catStartRename(idx) {
+  const old = CATEGORIES[idx];
+  const row = document.querySelector(`.cat-row[data-idx="${idx}"]`);
+  if (!row) return;
+  row.classList.add("editing");
+  row.classList.remove("confirming");
+  row.innerHTML = `
+    <input class="cat-row-edit" type="text" value="${escapeAttr(old)}" />
+    <span class="cat-row-actions">
+      <button class="pill pill--gold" onclick="catCommitRename(${idx}, '${escapeAttr(old)}')">SAVE</button>
+      <button class="pill" onclick="renderCatRows()">CANCEL</button>
+    </span>`;
+  const inp = row.querySelector("input");
+  inp.focus();
+  inp.setSelectionRange(0, inp.value.length);
+  inp.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") catCommitRename(idx, old);
+    if (e.key === "Escape") renderCatRows();
+  });
+}
+
+function catCommitRename(idx, oldName) {
+  const row = document.querySelector(`.cat-row[data-idx="${idx}"]`);
+  if (!row) return;
+  const inp = row.querySelector("input");
+  const next = (inp.value || "").trim();
+  if (!next) { alert("Name cannot be empty."); return; }
+  if (next === oldName) { renderCatRows(); return; }
+  if (CATEGORIES.includes(next)) { alert("That name already exists."); return; }
+  send("rename_category", {old: oldName, new: next});
+}
+
+function catStartDelete(idx) {
+  const old = CATEGORIES[idx];
+  const counts = {};
+  FAVORITES.forEach(x => {
+    const c = x.category || "General";
+    counts[c] = (counts[c] || 0) + 1;
+  });
+  const n = counts[old] || 0;
+  const row = document.querySelector(`.cat-row[data-idx="${idx}"]`);
+  if (!row) return;
+  row.classList.add("confirming");
+  row.classList.remove("editing");
+  const moveMsg = n > 0 ? `${n} prompt(s) will move to General` : "no prompts affected";
+  row.innerHTML = `
+    <span class="cat-row-confirm">DELETE "${escapeHtml(old)}"? ${moveMsg}.</span>
+    <span class="cat-row-actions">
+      <button class="pill pill--alert" onclick="catCommitDelete('${escapeAttr(old)}')">YES, DELETE</button>
+      <button class="pill" onclick="renderCatRows()">CANCEL</button>
+    </span>`;
+}
+
+function catCommitDelete(name) {
+  send("delete_category", {name});
+}
+
+function catAdd() {
+  const inp = document.getElementById("cat-add-input");
+  const name = (inp.value || "").trim();
+  if (!name) { inp.focus(); return; }
+  if (CATEGORIES.includes(name)) { alert("That category already exists."); return; }
+  send("new_category", {name});
+  inp.value = "";
+  inp.focus();
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && document.activeElement && document.activeElement.id === "cat-add-input") {
+    catAdd();
+  }
+});
 
 function startEdit(id, ev) {
   if (ev) ev.stopPropagation();
@@ -1096,6 +1299,65 @@ function commitCreate() {
   if (!body.trim()) { alert("Body cannot be empty."); return; }
   send("create", {title, body, category});
   document.getElementById("creator").classList.remove("open");
+}
+
+window.startClipboardEditor = function(text) {
+  const el = document.getElementById("clip-editor");
+  const ta = document.getElementById("clip-editor-body");
+  ta.value = (typeof text === "string") ? text : "";
+  setClipBusy(false, "CLIPBOARD EDITOR");
+  el.classList.add("open");
+  el.scrollIntoView({behavior: "smooth", block: "start"});
+  ta.focus();
+}
+
+function clipClose() {
+  document.getElementById("clip-editor").classList.remove("open");
+}
+
+function clipCopy() {
+  const ta = document.getElementById("clip-editor-body");
+  send("clip_write", {body: ta.value});
+}
+
+function clipRefine() {
+  const ta = document.getElementById("clip-editor-body");
+  const text = ta.value;
+  if (!text.trim()) { alert("Nothing to refine."); return; }
+  setClipBusy(true, "REFINING…");
+  send("clip_refine", {body: text});
+}
+
+function clipSave() {
+  const ta = document.getElementById("clip-editor-body");
+  const text = ta.value;
+  if (!text.trim()) { alert("Nothing to save."); return; }
+  setClipBusy(true, "SAVING…");
+  send("clip_save", {body: text});
+}
+
+function setClipBusy(busy, statusText) {
+  const ids = ["clip-btn-copy", "clip-btn-refine", "clip-btn-save"];
+  ids.forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.disabled = !!busy;
+    if (b) b.style.opacity = busy ? "0.55" : "1";
+  });
+  if (statusText) document.getElementById("clip-editor-status").textContent = statusText;
+}
+
+window.applyRefinement = function(text) {
+  const ta = document.getElementById("clip-editor-body");
+  if (ta) ta.value = (typeof text === "string") ? text : "";
+  setClipBusy(false, "CLIPBOARD EDITOR — REFINED");
+}
+
+window.clipBusyDone = function(statusText) {
+  setClipBusy(false, statusText || "CLIPBOARD EDITOR");
+}
+
+window.clipCloseFromHost = function() {
+  clipClose();
 }
 
 function moveItem(id, ev) {
@@ -1184,6 +1446,8 @@ window.lcarsLoad = function(payload) {
     }
   }
   render();
+  const cm = document.getElementById("cat-manager");
+  if (cm && cm.classList.contains("open")) renderCatRows();
 };
 
 function applyTheme(name) {
@@ -1239,9 +1503,10 @@ class LCARSWindow:
         self._on_message = on_message
         self._pending_data = None
         self._fire_create_on_ready = False
+        self._fire_clip_on_ready = None  # str or None
         self._initial_theme = initial_theme
 
-    def show(self, payload, auto_create=False):
+    def show(self, payload, auto_create=False, auto_edit_clip=False, clip_text=None):
         first_build = self._window is None
         if first_build:
             self._build()
@@ -1251,10 +1516,29 @@ class LCARSWindow:
         NSApp.activateIgnoringOtherApps_(True)
         if auto_create:
             if first_build:
-                # WebView still loading; queue the action — show_create_when_ready=True
                 self._fire_create_on_ready = True
             else:
                 self._fire("if (window.startCreate) window.startCreate();")
+        if auto_edit_clip:
+            if first_build:
+                self._fire_clip_on_ready = clip_text or ""
+            else:
+                self.open_clipboard_editor(clip_text or "")
+
+    def open_clipboard_editor(self, text):
+        self._fire(f"if (window.startClipboardEditor) window.startClipboardEditor({json.dumps(text)});")
+
+    def push_refinement(self, text):
+        self._fire(f"if (window.applyRefinement) window.applyRefinement({json.dumps(text)});")
+
+    def clip_busy_done(self, status_text=None):
+        if status_text is None:
+            self._fire("if (window.clipBusyDone) window.clipBusyDone();")
+        else:
+            self._fire(f"if (window.clipBusyDone) window.clipBusyDone({json.dumps(status_text)});")
+
+    def close_clipboard_editor(self):
+        self._fire("if (window.clipCloseFromHost) window.clipCloseFromHost();")
 
     def set_theme(self, name, window_title=None):
         """Push a theme change into the live WebView (no rebuild needed)."""
