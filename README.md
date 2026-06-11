@@ -78,7 +78,16 @@ Themes change every label, glyph, divider, and dialog button — not just the co
 
 ## Hotkeys (system-wide)
 
-BarPrompter watches a `triggers/` folder, so you can wire any hotkey app (Raycast, Karabiner, BetterTouchTool, Hammerspoon) to a `touch` command and get global shortcuts:
+BarPrompter has a built-in **Hotkey Manager**: assign global key combos to any menu command, any saved prompt, or any clip. Press the combo from any app and BarPrompter fires — refine your clipboard, paste a prompt, open the library, anything you can do from the menu.
+
+- **Menu bar → Hotkey Manager…** — pick a target, press your combo, save.
+- **Press-to-record capture** — no typing "cmd+shift+R", just press the keys.
+- **Collision detection** — warns if the combo already binds another action or is a common system shortcut.
+- **Menu bar → Hotkeys: ON / OFF** — single toggle to suspend everything (e.g. during a meeting where the combos conflict).
+
+Bindings persist in `~/Library/Application Support/BarPrompter/hotkeys.json`.
+
+**Trigger-file fallback** still works for power users with Raycast/Karabiner/Hammerspoon setups:
 
 ```bash
 touch ~/Library/Application\ Support/BarPrompter/triggers/refine
@@ -87,7 +96,7 @@ touch ~/Library/Application\ Support/BarPrompter/triggers/open-library
 touch ~/Library/Application\ Support/BarPrompter/triggers/create-prompt
 ```
 
-The full setup walk-through is under **Hotkey setup…** in the menu, and in [`USAGE.md`](USAGE.md#hotkeys).
+See [`USAGE.md`](USAGE.md#hotkeys) for the full reference.
 
 ---
 

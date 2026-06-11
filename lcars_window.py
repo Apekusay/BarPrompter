@@ -146,9 +146,9 @@ body {
   align-items: center;
   justify-content: flex-end;
 }
-.b1 { background: var(--orange); flex: 1.4; }
+.b1 { background: var(--orange); flex: 0.5; min-height: 0; }
 .b2 { background: var(--lavender); flex: 0.6; }
-.b3 { background: var(--tan); flex: 1.0; }
+.b3 { background: var(--tan); flex: 0 0 auto; min-height: 64px; }
 .b4 { background: var(--blue-ice); flex: 0.6; }
 .b5 { background: var(--gold); flex: 1.4; }
 .b6 { background: var(--peach); flex: 0.6; }
@@ -214,6 +214,7 @@ body {
 .cat-btn--alt:hover { background: var(--gold); }
 .cat-btn--hotkey { background: var(--blue-ice); }
 .cat-btn--hotkey:hover { background: var(--white); }
+.cat-btn--clips { min-height: 64px; }
 
 /* ── HOTKEY MODAL ── */
 .modal-backdrop {
@@ -350,6 +351,8 @@ body {
   text-transform: uppercase;
 }
 .stat-num { color: var(--gold); font-size: 1.5rem; font-weight: 700; }
+.stat--split { display: flex; gap: 10px; }
+.stat--split .stat-col { flex: 1; text-align: center; line-height: 1.1; }
 
 /* ── MAIN ── */
 .main {
@@ -594,6 +597,142 @@ body {
 }
 .cat-add-row input:focus { border-color: var(--gold); }
 
+/* ── HOTKEY MANAGER ── */
+.hk-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.hk-tab {
+  flex: 1;
+  background: var(--gray);
+  color: var(--white);
+  border: 2px solid var(--orange);
+  border-radius: 0 12px 12px 0;
+  padding: 6px 10px;
+  font-family: var(--font);
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.hk-tab.hk-tab--active {
+  background: var(--gold);
+  color: var(--black);
+  border-color: var(--gold);
+}
+.hk-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.hk-list-pane { display: flex; flex-direction: column; gap: 6px; }
+.hk-list-pane input {
+  background: var(--gray);
+  color: var(--white);
+  border: 2px solid var(--orange);
+  border-radius: 0 12px 12px 0;
+  padding: 5px 10px;
+  font-family: var(--font);
+  font-size: 0.85rem;
+  outline: none;
+}
+.hk-list {
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 4px;
+}
+.hk-list::-webkit-scrollbar { width: 8px; }
+.hk-list::-webkit-scrollbar-thumb { background: var(--orange); border-radius: 4px; }
+.hk-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(255, 153, 51, 0.08);
+  border: 1px solid var(--orange);
+  border-radius: 0 12px 12px 0;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.hk-row:hover { background: rgba(255, 204, 102, 0.14); }
+.hk-row--selected { border-color: var(--gold); background: rgba(255, 204, 102, 0.18); }
+.hk-row-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hk-row-combo { color: var(--gold); font-weight: 700; letter-spacing: 0.05em; }
+.hk-row-unbound { color: var(--blue-ice); opacity: 0.6; }
+.hk-empty {
+  color: var(--blue-ice);
+  text-align: center;
+  padding: 1.5rem 0.5rem;
+  font-size: 0.85rem;
+}
+.hk-edit-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 2px solid var(--orange);
+  border-radius: 0 12px 12px 0;
+  padding: 10px 12px;
+  background: rgba(255, 153, 51, 0.04);
+}
+.hk-target, .hk-current {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+}
+.hk-target-label, .hk-current-label {
+  color: var(--gold);
+  text-transform: uppercase;
+}
+.hk-target-name {
+  color: var(--white);
+  font-weight: 600;
+  text-align: right;
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hk-current-combo { color: var(--gold); font-weight: 700; }
+.hk-capture {
+  border: 2px dashed var(--gold);
+  background: var(--black);
+  color: var(--gold);
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 1.4rem;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  cursor: text;
+  outline: none;
+}
+.hk-capture:focus {
+  border-style: solid;
+  border-color: var(--blue-ice);
+  color: var(--blue-ice);
+}
+.hk-warn {
+  min-height: 1.4em;
+  color: var(--tomato);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+.hk-tip {
+  color: var(--blue-ice);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+}
+.hk-bottom-foot { justify-content: space-between; }
+#hk-toggle.hk-toggle--off { background: var(--tomato); color: var(--white); }
+
 /* ── PANEL CARD ── */
 .panel {
   border: 2px solid var(--orange);
@@ -828,11 +967,14 @@ body {
   <div class="body">
     <aside class="sidebar">
       <div class="block b1">ARCHIVE</div>
-      <div class="stat"><span><span class="stat-num" id="count">0</span><br>RECORDS</span></div>
-      <div class="block b3" style="cursor:pointer" onclick="setCat('__all__')">ALL ▸</div>
+      <div class="stat stat--split">
+        <span class="stat-col"><span class="stat-num" id="count-prompts">0</span><br>PROMPTS</span>
+        <span class="stat-col"><span class="stat-num" id="count-clips">0</span><br>CLIPS</span>
+      </div>
+      <button class="cat-btn cat-btn--clips" id="clips-btn" onclick="openClipsView()">✂ CLIPS <span class="cat-chip-count" id="clips-count">00</span></button>
+      <div class="block b3" style="cursor:pointer" onclick="setCat('__all__')">ALL PROMPTS ▸</div>
       <div id="cat-list" class="cat-list"></div>
       <div class="cat-actions">
-        <button class="cat-btn" id="clips-btn" onclick="openClipsView()">✂ CLIPS <span class="cat-chip-count" id="clips-count">00</span></button>
         <button class="cat-btn cat-btn--alt" onclick="manageCats()">⚙ MANAGE CATEGORIES</button>
         <button class="cat-btn cat-btn--hotkey" onclick="showHotkeys()">⌘ HOTKEYS</button>
       </div>
@@ -896,6 +1038,52 @@ body {
           </div>
           <div class="creator-foot">
             <button class="pill pill--alert" onclick="catManagerClose()">DONE</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="creator hotkey-manager" id="hotkey-manager">
+        <div class="creator-head">
+          <span>HOTKEY MANAGER</span>
+          <span class="creator-sd">
+            <button class="pill pill--blue" id="hk-toggle" onclick="hkToggleEnabled()">HOTKEYS: ON</button>
+          </span>
+        </div>
+        <div class="creator-body">
+          <div class="hk-tabs">
+            <button class="hk-tab hk-tab--active" data-hk-tab="menu" onclick="hkSwitchTab('menu')">MENU</button>
+            <button class="hk-tab" data-hk-tab="prompt" onclick="hkSwitchTab('prompt')">PROMPTS</button>
+            <button class="hk-tab" data-hk-tab="clip" onclick="hkSwitchTab('clip')">CLIPS</button>
+          </div>
+          <div class="hk-grid">
+            <div class="hk-list-pane">
+              <input id="hk-search" type="text" placeholder="FILTER…" />
+              <div id="hk-list" class="hk-list"></div>
+            </div>
+            <div class="hk-edit-pane">
+              <div class="hk-target">
+                <span class="hk-target-label">SELECTED</span>
+                <span class="hk-target-name" id="hk-target-name">—</span>
+              </div>
+              <div class="hk-current">
+                <span class="hk-current-label">CURRENT</span>
+                <span class="hk-current-combo" id="hk-current-combo">—</span>
+              </div>
+              <div class="hk-capture" id="hk-capture" tabindex="0">
+                Click here, then press a key combo
+              </div>
+              <div class="hk-warn" id="hk-warn"></div>
+              <div class="hk-tip">Try ⌘⌥⇧ + a letter — those are rarely taken by macOS or other apps.</div>
+              <div class="creator-foot">
+                <button class="pill" id="hk-save-btn" onclick="hkSaveBinding()" disabled>SAVE</button>
+                <button class="pill pill--violet" onclick="hkClearCapture()">CLEAR</button>
+                <button class="pill pill--alert" id="hk-unbind-btn" onclick="hkUnbindCurrent()">UNBIND</button>
+              </div>
+            </div>
+          </div>
+          <div class="creator-foot hk-bottom-foot">
+            <button class="pill pill--alert" onclick="hkUnbindAll()">UNBIND ALL</button>
+            <button class="pill pill--gold" onclick="hkClose()">DONE</button>
           </div>
         </div>
       </div>
@@ -997,6 +1185,13 @@ body {
 let FAVORITES = [];
 let CATEGORIES = [];
 let CLIPS = [];
+let HOTKEYS = {};            // action_id -> {mods, key}
+let HOTKEYS_ENABLED = true;
+let MENU_TARGETS = [];       // [{id, label}]
+let HK_TAB = "menu";
+let HK_FILTER = "";
+let HK_SELECTED = null;      // action_id
+let HK_PENDING = null;       // {mods, key} captured but not yet saved
 let FILTER = "";
 let ACTIVE_CAT = "__all__";
 
@@ -1073,7 +1268,10 @@ function render() {
     (x.title || "").toLowerCase().includes(f) ||
     (x.body || "").toLowerCase().includes(f)
   );
-  document.getElementById("count").textContent = String(FAVORITES.length).padStart(2, "0");
+  const cp = document.getElementById("count-prompts");
+  if (cp) cp.textContent = String(FAVORITES.length).padStart(2, "0");
+  const cc = document.getElementById("count-clips");
+  if (cc) cc.textContent = String(CLIPS.length).padStart(2, "0");
 
   if (!filtered.length) {
     list.innerHTML = '<div class="empty">' +
@@ -1142,7 +1340,10 @@ window.openClipsView = function() {
 
 function renderClips() {
   const list = document.getElementById("list");
-  document.getElementById("count").textContent = String(CLIPS.length).padStart(2, "0");
+  const cp = document.getElementById("count-prompts");
+  if (cp) cp.textContent = String(FAVORITES.length).padStart(2, "0");
+  const cc = document.getElementById("count-clips");
+  if (cc) cc.textContent = String(CLIPS.length).padStart(2, "0");
   let pool = CLIPS.slice();
   pool.sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
   const f = FILTER.toLowerCase();
@@ -1223,7 +1424,7 @@ function clipCommitEdit(id) {
 
 // Mutually-exclusive sections: only one of creator/clip-editor/cat-manager/list visible at a time.
 function setSection(name) {
-  ["creator", "clip-editor", "cat-manager"].forEach(id => {
+  ["creator", "clip-editor", "cat-manager", "hotkey-manager"].forEach(id => {
     const el = document.getElementById(id);
     if (el && id !== name) el.classList.remove("open");
   });
@@ -1570,16 +1771,274 @@ document.getElementById("search").addEventListener("input", (e) => {
   render();
 });
 
-function showHotkeys() {
-  const m = document.getElementById("hotkey-modal");
-  document.getElementById("modal-stardate").textContent =
-    document.getElementById("stardate").textContent.replace(/^STARDATE\s*/, "");
-  m.classList.add("open");
-}
+function showHotkeys() { openHotkeyManager(); }
 
 function closeHotkeys() {
   document.getElementById("hotkey-modal").classList.remove("open");
 }
+
+// ── Hotkey manager ─────────────────────────────────────
+const HK_RESERVED = [
+  // {mods, key, why}
+  {mods:["cmd"], key:"Q", why:"Quit"},
+  {mods:["cmd"], key:"W", why:"Close window"},
+  {mods:["cmd"], key:"C", why:"Copy"},
+  {mods:["cmd"], key:"V", why:"Paste"},
+  {mods:["cmd"], key:"X", why:"Cut"},
+  {mods:["cmd"], key:"A", why:"Select all"},
+  {mods:["cmd"], key:"Z", why:"Undo"},
+  {mods:["cmd"], key:"S", why:"Save"},
+  {mods:["cmd"], key:"N", why:"New window"},
+  {mods:["cmd"], key:"T", why:"New tab"},
+  {mods:["cmd"], key:"SPACE", why:"Spotlight"},
+  {mods:["cmd"], key:"TAB", why:"App switcher"},
+];
+
+function hkComboFmt(mods, key) {
+  if (!mods || !key) return "—";
+  let out = "";
+  const ml = (mods || []).map(m => m.toLowerCase());
+  if (ml.includes("ctrl") || ml.includes("control")) out += "⌃";
+  if (ml.includes("alt") || ml.includes("opt")) out += "⌥";
+  if (ml.includes("shift")) out += "⇧";
+  if (ml.includes("cmd")) out += "⌘";
+  return out + (key || "").toUpperCase();
+}
+
+function hkComboKey(mods, key) {
+  const ml = (mods || []).map(m => m.toLowerCase()).filter(m =>
+    ["cmd","alt","opt","ctrl","control","shift"].includes(m)
+  );
+  const norm = ml.map(m => (m==="opt"?"alt":(m==="control"?"ctrl":m)));
+  norm.sort();
+  return norm.join("+") + ":" + (key || "").toUpperCase();
+}
+
+function hkFindCollision(mods, key, exceptAction) {
+  const target = hkComboKey(mods, key);
+  for (const aid in HOTKEYS) {
+    if (aid === exceptAction) continue;
+    const b = HOTKEYS[aid];
+    if (hkComboKey(b.mods, b.key) === target) return aid;
+  }
+  return null;
+}
+
+function hkFindReserved(mods, key) {
+  const target = hkComboKey(mods, key);
+  for (const r of HK_RESERVED) {
+    if (hkComboKey(r.mods, r.key) === target) return r.why;
+  }
+  return null;
+}
+
+function hkLabelForAction(aid) {
+  if (aid.startsWith("menu:")) {
+    const t = MENU_TARGETS.find(x => x.id === aid);
+    return t ? t.label : aid;
+  }
+  if (aid.startsWith("prompt:")) {
+    const id = aid.slice(7);
+    const f = FAVORITES.find(x => x.id === id);
+    return f ? (f.title || "(untitled)") : "(missing prompt)";
+  }
+  if (aid.startsWith("clip:")) {
+    const id = aid.slice(5);
+    const c = CLIPS.find(x => x.id === id);
+    if (!c) return "(missing clip)";
+    const body = (c.body || "").replace(/\s+/g, " ").trim();
+    return body.length > 60 ? body.slice(0,59) + "…" : (body || "(empty)");
+  }
+  return aid;
+}
+
+window.openHotkeyManager = function() {
+  setSection("hotkey-manager");
+  hkSwitchTab(HK_TAB || "menu");
+  hkUpdateToggleBtn();
+  hkRenderEditPane();
+  setTimeout(() => {
+    const cap = document.getElementById("hk-capture");
+    if (cap) cap.focus();
+  }, 30);
+};
+
+function hkClose() {
+  HK_SELECTED = null;
+  HK_PENDING = null;
+  setSection("list");
+}
+
+function hkSwitchTab(tab) {
+  HK_TAB = tab;
+  document.querySelectorAll(".hk-tab").forEach(el => {
+    el.classList.toggle("hk-tab--active", el.dataset.hkTab === tab);
+  });
+  hkRenderList();
+}
+
+function hkRefreshIfOpen() {
+  const el = document.getElementById("hotkey-manager");
+  if (el && el.classList.contains("open")) {
+    hkRenderList();
+    hkUpdateToggleBtn();
+    hkRenderEditPane();
+  }
+}
+
+function hkAllTargetsForTab() {
+  if (HK_TAB === "menu") return MENU_TARGETS.map(t => ({id: t.id, label: t.label}));
+  if (HK_TAB === "prompt") return FAVORITES.map(f => ({id: "prompt:" + f.id, label: f.title || "(untitled)"}));
+  if (HK_TAB === "clip") return CLIPS.map(c => {
+    const body = (c.body || "").replace(/\s+/g, " ").trim();
+    const lbl = body.length > 60 ? body.slice(0,59) + "…" : (body || "(empty)");
+    return {id: "clip:" + c.id, label: lbl};
+  });
+  return [];
+}
+
+function hkRenderList() {
+  const list = document.getElementById("hk-list");
+  if (!list) return;
+  const items = hkAllTargetsForTab();
+  const f = HK_FILTER.trim().toLowerCase();
+  const filtered = f ? items.filter(x => x.label.toLowerCase().includes(f)) : items;
+  if (!filtered.length) {
+    list.innerHTML = '<div class="hk-empty">No targets.</div>';
+    return;
+  }
+  list.innerHTML = filtered.map(it => {
+    const b = HOTKEYS[it.id];
+    const combo = b ? hkComboFmt(b.mods, b.key) : "";
+    const sel = it.id === HK_SELECTED ? " hk-row--selected" : "";
+    const bound = combo ? '<span class="hk-row-combo">' + escapeHtml(combo) + '</span>' : '<span class="hk-row-unbound">—</span>';
+    return '<div class="hk-row' + sel + '" onclick="hkSelect(' + JSON.stringify(it.id) + ')">' +
+           '<span class="hk-row-label">' + escapeHtml(it.label) + '</span>' +
+           bound + '</div>';
+  }).join("");
+}
+
+function hkSelect(action_id) {
+  HK_SELECTED = action_id;
+  HK_PENDING = null;
+  hkRenderList();
+  hkRenderEditPane();
+  setTimeout(() => {
+    const cap = document.getElementById("hk-capture");
+    if (cap) cap.focus();
+  }, 30);
+}
+
+function hkRenderEditPane() {
+  const nameEl = document.getElementById("hk-target-name");
+  const curEl = document.getElementById("hk-current-combo");
+  const cap = document.getElementById("hk-capture");
+  const warn = document.getElementById("hk-warn");
+  const saveBtn = document.getElementById("hk-save-btn");
+  const unbindBtn = document.getElementById("hk-unbind-btn");
+  if (!nameEl) return;
+  if (!HK_SELECTED) {
+    nameEl.textContent = "—";
+    curEl.textContent = "—";
+    cap.textContent = "Pick a target on the left.";
+    warn.textContent = "";
+    saveBtn.disabled = true;
+    unbindBtn.disabled = true;
+    return;
+  }
+  nameEl.textContent = hkLabelForAction(HK_SELECTED);
+  const cur = HOTKEYS[HK_SELECTED];
+  curEl.textContent = cur ? hkComboFmt(cur.mods, cur.key) : "—";
+  unbindBtn.disabled = !cur;
+  if (HK_PENDING) {
+    cap.textContent = hkComboFmt(HK_PENDING.mods, HK_PENDING.key);
+    const collisionAid = hkFindCollision(HK_PENDING.mods, HK_PENDING.key, HK_SELECTED);
+    const reservedWhy = hkFindReserved(HK_PENDING.mods, HK_PENDING.key);
+    let msg = "";
+    let block = false;
+    if (collisionAid) {
+      msg = "⚠ Already bound to: " + hkLabelForAction(collisionAid);
+      block = true;
+    } else if (reservedWhy) {
+      msg = "⚠ This combo is commonly used by macOS for: " + reservedWhy + ". Save anyway, or pick something less common.";
+    }
+    warn.textContent = msg;
+    saveBtn.disabled = block;
+  } else {
+    cap.textContent = "Click here, then press a key combo";
+    warn.textContent = "";
+    saveBtn.disabled = true;
+  }
+}
+
+function hkOnCaptureKeydown(e) {
+  if (!HK_SELECTED) return;
+  // Bare modifier presses don't commit
+  const code = e.code || "";
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.key === "Escape") {
+    HK_PENDING = null;
+    hkRenderEditPane();
+    return;
+  }
+  const mods = [];
+  if (e.metaKey) mods.push("cmd");
+  if (e.altKey) mods.push("alt");
+  if (e.ctrlKey) mods.push("ctrl");
+  if (e.shiftKey) mods.push("shift");
+  let key = null;
+  if (code.startsWith("Key")) key = code.slice(3);
+  else if (code.startsWith("Digit")) key = code.slice(5);
+  else if (code === "Space") key = "SPACE";
+  else if (code === "Tab") key = "TAB";
+  else if (code === "Enter") key = "RETURN";
+  else if (code.startsWith("F") && /^F\d{1,2}$/.test(code)) key = code;
+  if (!key) return;          // modifier-only or unsupported key
+  if (!mods.length) return;  // require at least one modifier
+  HK_PENDING = {mods, key};
+  hkRenderEditPane();
+}
+
+function hkClearCapture() {
+  HK_PENDING = null;
+  hkRenderEditPane();
+}
+
+function hkSaveBinding() {
+  if (!HK_SELECTED || !HK_PENDING) return;
+  send("hotkey_set", {action_id: HK_SELECTED, mods: HK_PENDING.mods, key: HK_PENDING.key});
+  HK_PENDING = null;
+}
+
+function hkUnbindCurrent() {
+  if (!HK_SELECTED) return;
+  if (!HOTKEYS[HK_SELECTED]) return;
+  send("hotkey_unbind", {action_id: HK_SELECTED});
+}
+
+function hkUnbindAll() {
+  if (!confirm("Unbind every hotkey?")) return;
+  send("hotkey_unbind_all", {});
+}
+
+function hkToggleEnabled() {
+  send("hotkey_set_enabled", {enabled: !HOTKEYS_ENABLED});
+}
+
+function hkUpdateToggleBtn() {
+  const btn = document.getElementById("hk-toggle");
+  if (!btn) return;
+  btn.textContent = "HOTKEYS: " + (HOTKEYS_ENABLED ? "ON" : "OFF");
+  btn.classList.toggle("hk-toggle--off", !HOTKEYS_ENABLED);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const cap = document.getElementById("hk-capture");
+  if (cap) cap.addEventListener("keydown", hkOnCaptureKeydown);
+  const f = document.getElementById("hk-search");
+  if (f) f.addEventListener("input", (e) => { HK_FILTER = e.target.value; hkRenderList(); });
+});
 
 function copyCmd(id, btn) {
   const el = document.getElementById(id);
@@ -1613,11 +2072,15 @@ window.lcarsLoad = function(payload) {
     FAVORITES = payload.favorites || [];
     CATEGORIES = payload.categories || [];
     CLIPS = payload.clips || [];
+    HOTKEYS = payload.hotkeys || {};
+    if (typeof payload.hotkeys_enabled === "boolean") HOTKEYS_ENABLED = payload.hotkeys_enabled;
+    if (Array.isArray(payload.menu_targets)) MENU_TARGETS = payload.menu_targets;
     if (payload.theme) {
       applyTheme(payload.theme);
     }
   }
   render();
+  if (window.hkRefreshIfOpen) hkRefreshIfOpen();
   const cm = document.getElementById("cat-manager");
   if (cm && cm.classList.contains("open")) renderCatRows();
 };
@@ -1677,9 +2140,10 @@ class LCARSWindow:
         self._fire_create_on_ready = False
         self._fire_clip_on_ready = None  # str or None
         self._fire_clips_on_ready = False
+        self._fire_hotkeys_on_ready = False
         self._initial_theme = initial_theme
 
-    def show(self, payload, auto_create=False, auto_edit_clip=False, clip_text=None, open_clips=False):
+    def show(self, payload, auto_create=False, auto_edit_clip=False, clip_text=None, open_clips=False, open_hotkeys=False):
         first_build = self._window is None
         if first_build:
             self._build()
@@ -1702,6 +2166,11 @@ class LCARSWindow:
                 self._fire_clips_on_ready = True
             else:
                 self._fire("if (window.openClipsView) window.openClipsView();")
+        if open_hotkeys:
+            if first_build:
+                self._fire_hotkeys_on_ready = True
+            else:
+                self._fire("if (window.openHotkeyManager) window.openHotkeyManager();")
 
     def open_clipboard_editor(self, text):
         self._fire(f"if (window.startClipboardEditor) window.startClipboardEditor({json.dumps(text)});")

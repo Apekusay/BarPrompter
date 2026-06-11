@@ -207,7 +207,35 @@ The theme choice persists across launches in `settings.json`.
 
 ## Hotkeys
 
-BarPrompter has no native hotkey system — instead it watches a folder every 500ms for "trigger files." Any external tool that can `touch` a file can drive BarPrompter.
+BarPrompter has two hotkey paths: a built-in **Hotkey Manager** (recommended) and a **trigger-file** watcher for users wiring up external tools like Raycast or Karabiner.
+
+### Hotkey Manager (in-app)
+
+**Menu bar → Hotkey Manager…** opens the manager inside the LCARS Library. It has three tabs:
+
+| Tab | Targets |
+|---|---|
+| **MENU** | Refine, Commit clipboard, Open Library, Create new prompt, Open clipboard editor, New category, Manage categories, Re-sync archive |
+| **PROMPTS** | Every saved prompt — pressing the combo copies the body to the clipboard |
+| **CLIPS** | Every saved clip — pressing the combo copies the body to the clipboard |
+
+To bind a combo:
+1. Pick a target in the left list.
+2. Click the **CAPTURE** box and press your combo (must include at least one modifier — ⌘/⌥/⌃/⇧).
+3. The combo appears in the box; if it collides with another binding or a common system shortcut, you'll see a warning.
+4. Press **SAVE**.
+
+To remove a binding, select the target and press **UNBIND**. **UNBIND ALL** clears every binding at once.
+
+The **HOTKEYS: ON / OFF** button at the top of the manager (also surfaced as **Hotkeys: ON / Hotkeys: OFF** in the menu bar) suspends every binding without losing the config — handy in meetings or while playing games where your combos conflict.
+
+Bindings persist at `~/Library/Application Support/BarPrompter/hotkeys.json`. Annotated combos appear next to their menu items so you don't have to memorize them.
+
+Under the hood, BarPrompter registers each combo via Carbon `RegisterEventHotKey`, the same API used by Alfred and Hammerspoon — no Accessibility or Input Monitoring permission required.
+
+### Trigger files (external)
+
+For external tools, BarPrompter also watches a folder every 500ms for "trigger files." Any tool that can `touch` a file can drive BarPrompter.
 
 ### Available triggers
 

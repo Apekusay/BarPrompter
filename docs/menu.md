@@ -178,11 +178,19 @@ If you click a model belonging to a provider you've never authenticated, **the c
 
 See [providers.md](providers.md) for the credential model and what each provider needs.
 
-### Hotkey setup…
+### Hotkey Manager…
 
-Read-only dialog with step-by-step instructions for wiring system-wide hotkeys via Apple's Shortcuts app (or any tool that can run a shell command — Raycast, Alfred, Karabiner, Hammerspoon).
+Opens the Library window on the in-app **Hotkey Manager** panel — assign global key combos to menu commands, prompts, or clips. Press-to-record capture; collision detection against existing bindings and common macOS shortcuts. Bindings persist in `hotkeys.json` and are registered with the OS via Carbon `RegisterEventHotKey` (no Accessibility permission needed).
 
-The mechanism: BarPrompter watches `~/Library/Application Support/BarPrompter/triggers/` every 500ms. Creating a file with one of these names fires the action and the file is immediately deleted:
+See [USAGE.md → Hotkeys](../USAGE.md#hotkeys) for the full walk-through.
+
+### Hotkeys: ON / Hotkeys: OFF
+
+Toggle that suspends every registered hotkey without losing the config. The label flips to reflect the current state. Persists across launches.
+
+### Trigger-file fallback
+
+For users wiring up Raycast / Karabiner / Hammerspoon / Alfred, BarPrompter also watches `~/Library/Application Support/BarPrompter/triggers/` every 500ms. Creating a file with one of these names fires the action and the file is immediately deleted:
 
 | Trigger filename | Action |
 |---|---|

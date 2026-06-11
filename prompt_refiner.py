@@ -29,6 +29,7 @@ import rumps
 
 from lcars_window import LCARSWindow
 from themes import THEMES, THEME_ORDER, DEFAULT_THEME, t as _t
+from hotkeys import HotkeyManager, format_combo
 from providers import (
     PROVIDERS,
     PROVIDER_ORDER,
@@ -56,6 +57,8 @@ FAVORITES_PATH = FAVORITES_DIR / "favorites.json"
 FAVORITES_CORRUPT_PATH = FAVORITES_DIR / "favorites.corrupt.json"
 CLIPS_PATH = FAVORITES_DIR / "clips.json"
 CLIPS_CORRUPT_PATH = FAVORITES_DIR / "clips.corrupt.json"
+HOTKEYS_PATH = FAVORITES_DIR / "hotkeys.json"
+HOTKEYS_CORRUPT_PATH = FAVORITES_DIR / "hotkeys.corrupt.json"
 SETTINGS_PATH = FAVORITES_DIR / "settings.json"
 TRIGGERS_DIR = FAVORITES_DIR / "triggers"
 TRIGGER_POLL_SEC = 0.5
@@ -106,7 +109,9 @@ LBL_NEW_CATEGORY = "New category…"
 LBL_MANAGE_CATEGORIES = "Manage categories…"
 LBL_EDIT_ARCHIVE = "Edit archive (TextEdit)…"
 LBL_RELOAD_ARCHIVE = "Re-sync archive"
-LBL_HOTKEYS = "Hotkey setup…"
+LBL_HOTKEYS = "Hotkey Manager…"
+LBL_HOTKEYS_ON = "Hotkeys: ON"
+LBL_HOTKEYS_OFF = "Hotkeys: OFF"
 LBL_RESET_CREDS = "Reset access codes…"
 LBL_HELP = "Operations briefing"
 LBL_THEME = "Visual skin"
@@ -232,6 +237,59 @@ def save_clips(items):
     CLIPS_PATH.write_text(json.dumps({"clips": items}, indent=2))
 
 
+def load_hotkeys():
+    if not HOTKEYS_PATH.exists():
+        return True, {}
+    try:
+        data = json.loads(HOTKEYS_PATH.read_text())
+        if not isinstance(data, dict):
+            raise ValueError("hotkeys file is not an object")
+        enabled = bool(data.get("enabled", True))
+        bindings = data.get("bindings", {}) or {}
+        if not isinstance(bindings, dict):
+            raise ValueError("bindings is not an object")
+        cleaned = {}
+        for action_id, b in bindings.items():
+            if not isinstance(b, dict):
+                continue
+            mods = b.get("mods") or []
+            key = b.get("key")
+            if not isinstance(mods, list) or not isinstance(key, str):
+                continue
+            cleaned[action_id] = {"mods": [str(m) for m in mods], "key": key}
+        return enabled, cleaned
+    except Exception as e:
+        try:
+            HOTKEYS_PATH.rename(HOTKEYS_CORRUPT_PATH)
+        except OSError:
+            pass
+        rumps.notification("LCARS // Hotkeys Fault", "Corrupted hotkeys quarantined", str(e))
+        return True, {}
+
+
+def save_hotkeys(enabled, bindings):
+    FAVORITES_DIR.mkdir(parents=True, exist_ok=True)
+    HOTKEYS_PATH.write_text(json.dumps(
+        {"enabled": bool(enabled), "bindings": bindings},
+        indent=2,
+    ))
+
+
+# Action IDs that map to top-level menu commands. Used by both the dispatch
+# table and the LCARS hotkey manager UI as the canonical list of menu targets.
+MENU_HOTKEY_TARGETS = [
+    ("menu:refine",            "Refine copied prompt"),
+    ("menu:save",              "Commit clipboard to archive"),
+    ("menu:open-library",      "Open Library"),
+    ("menu:create-prompt",     "Create new prompt"),
+    ("menu:edit-clipboard",    "Open clipboard in editor"),
+    ("menu:new-category",      "New category"),
+    ("menu:manage-categories", "Manage categories"),
+    ("menu:manage-clips",      "Manage clips"),
+    ("menu:resync",            "Re-sync archive"),
+]
+
+
 def suggest_category(provider_key, client, model, body, existing):
     """Ask the active model for a single category. Falls back to DEFAULT_CATEGORY on failure."""
     try:
@@ -293,6 +351,14 @@ class App(rumps.App):
         self._div_archive = _disabled_divider(self.t("div_archive"))
         self._div_system = _disabled_divider(self.t("div_system"))
         self._quit_item = rumps.MenuItem(self.t("quit"), callback=rumps.quit_application)
+        self._hotkeys_enabled, self._hotkey_bindings = load_hotkeys()
+        self._hotkey_toggle_item = rumps.MenuItem(
+            LBL_HOTKEYS_ON if self._hotkeys_enabled else LBL_HOTKEYS_OFF,
+            callback=self.toggle_hotkeys,
+        )
+        # Menu items that get a hotkey-combo suffix appended to their label.
+        # Keep titles canonical here so we can rebuild on every binding change.
+        self._menu_label_items = {}  # action_id -> (item, base_label)
         self.menu = [
             rumps.MenuItem(LBL_OPEN_LIBRARY, callback=self.open_library),
             None,
@@ -314,6 +380,7 @@ class App(rumps.App):
             self._theme_menu,
             self._model_menu,
             rumps.MenuItem(LBL_HOTKEYS, callback=self.show_hotkeys),
+            self._hotkey_toggle_item,
             rumps.MenuItem(LBL_RESET_CREDS, callback=self.reset_credentials),
             rumps.MenuItem(LBL_HELP, callback=self.show_help),
             None,
@@ -329,10 +396,121 @@ class App(rumps.App):
         self._lcars = LCARSWindow(on_message=self._handle_lcars_message, initial_theme=self._theme)
         self._rebuild_archive_menu()
         self._rebuild_clips_menu()
+        self._register_menu_label_items()
+        self._hotkey_mgr = HotkeyManager(on_fire=self._on_hotkey_fire)
+        self._apply_all_hotkeys()
+        self._refresh_menu_labels()
         self._ensure_client()
         TRIGGERS_DIR.mkdir(parents=True, exist_ok=True)
         self._trigger_timer = rumps.Timer(self._poll_triggers, TRIGGER_POLL_SEC)
         self._trigger_timer.start()
+
+    def _register_menu_label_items(self):
+        """Stash references to menu items whose labels we annotate with hotkeys."""
+        m = self.menu
+        def _find(label):
+            try:
+                return m[label]
+            except Exception:
+                return None
+        pairs = [
+            ("menu:refine", LBL_REFINE),
+            ("menu:save", LBL_SAVE_CLIP),
+            ("menu:open-library", LBL_OPEN_LIBRARY),
+            ("menu:create-prompt", LBL_CREATE_PROMPT),
+            ("menu:edit-clipboard", LBL_EDIT_CLIPBOARD),
+            ("menu:new-category", LBL_NEW_CATEGORY),
+            ("menu:manage-categories", LBL_MANAGE_CATEGORIES),
+            ("menu:resync", LBL_RELOAD_ARCHIVE),
+        ]
+        for aid, lbl in pairs:
+            item = _find(lbl)
+            if item is not None:
+                self._menu_label_items[aid] = (item, lbl)
+        # manage-clips is the trailing entry inside the Clips submenu —
+        # rebuilt every time clips change, so skip live annotation for it.
+
+    def _refresh_menu_labels(self):
+        """Update annotated menu items with their current hotkey suffix, if any."""
+        for aid, (item, base) in self._menu_label_items.items():
+            b = self._hotkey_bindings.get(aid)
+            if b and self._hotkeys_enabled:
+                item.title = f"{base}    {format_combo(b.get('mods'), b.get('key'))}"
+            else:
+                item.title = base
+
+    def _apply_all_hotkeys(self):
+        """Push every stored binding into the OS hotkey registrar."""
+        self._hotkey_mgr.unbind_all()
+        self._hotkey_mgr.set_enabled(self._hotkeys_enabled)
+        # Drop bindings whose targets no longer exist.
+        valid_actions = self._valid_action_ids()
+        cleaned = {aid: b for aid, b in self._hotkey_bindings.items() if aid in valid_actions}
+        if len(cleaned) != len(self._hotkey_bindings):
+            self._hotkey_bindings = cleaned
+            save_hotkeys(self._hotkeys_enabled, self._hotkey_bindings)
+        for aid, b in self._hotkey_bindings.items():
+            self._hotkey_mgr.bind(aid, b.get("mods"), b.get("key"))
+
+    def _valid_action_ids(self):
+        ids = {aid for aid, _ in MENU_HOTKEY_TARGETS}
+        for f in self._favorites:
+            fid = f.get("id")
+            if fid:
+                ids.add(f"prompt:{fid}")
+        for c in self._clips:
+            cid = c.get("id")
+            if cid:
+                ids.add(f"clip:{cid}")
+        return ids
+
+    def _on_hotkey_fire(self, action_id):
+        """Dispatch a Carbon hotkey event (main thread) to the right handler."""
+        try:
+            if action_id == "menu:refine":
+                self.refine_prompt(None)
+            elif action_id == "menu:save":
+                self.save_clipboard(None)
+            elif action_id == "menu:open-library":
+                self.open_library(None)
+            elif action_id == "menu:create-prompt":
+                self.create_prompt(None)
+            elif action_id == "menu:edit-clipboard":
+                self.edit_clipboard(None)
+            elif action_id == "menu:new-category":
+                self.new_category(None)
+            elif action_id == "menu:manage-categories":
+                self.manage_categories(None)
+            elif action_id == "menu:manage-clips":
+                self.manage_clips(None)
+            elif action_id == "menu:resync":
+                self.reload_favorites(None)
+            elif action_id.startswith("prompt:"):
+                fid = action_id.split(":", 1)[1]
+                item = self._find_favorite(fid)
+                if item:
+                    self._make_copy_callback(item)(None)
+            elif action_id.startswith("clip:"):
+                cid = action_id.split(":", 1)[1]
+                clip = next((c for c in self._clips if c.get("id") == cid), None)
+                if clip:
+                    self._make_clip_copy_callback(clip)(None)
+        except Exception as e:
+            rumps.notification(self.t("notif_fault"), "Hotkey error", str(e))
+
+    def toggle_hotkeys(self, _):
+        self._hotkeys_enabled = not self._hotkeys_enabled
+        self._hotkey_toggle_item.title = LBL_HOTKEYS_ON if self._hotkeys_enabled else LBL_HOTKEYS_OFF
+        self._hotkey_mgr.set_enabled(self._hotkeys_enabled)
+        save_hotkeys(self._hotkeys_enabled, self._hotkey_bindings)
+        self._refresh_menu_labels()
+        # Refresh Library if it's open so the toggle UI updates.
+        self._lcars.reload(self._library_payload())
+        rumps.notification(
+            self.t("notif_complete"),
+            "Hotkeys " + ("enabled" if self._hotkeys_enabled else "disabled"),
+            "",
+        )
 
     # ── Theme helpers ────────────────────────────────────
     def t(self, key, default=""):
@@ -462,25 +640,33 @@ class App(rumps.App):
         elif action == "create-prompt":
             self.create_prompt(None)
 
-    def _persist(self):
-        save_favorites(self._favorites, self._categories)
-        self._rebuild_archive_menu()
-        self._lcars.reload({
+    def _library_payload(self):
+        return {
             "favorites": self._favorites,
             "categories": self._categories,
             "clips": self._clips,
             "theme": self._theme,
-        })
+            "hotkeys": self._hotkey_bindings,
+            "hotkeys_enabled": self._hotkeys_enabled,
+            "menu_targets": [{"id": aid, "label": lbl} for aid, lbl in MENU_HOTKEY_TARGETS],
+        }
+
+    def _persist(self):
+        save_favorites(self._favorites, self._categories)
+        self._rebuild_archive_menu()
+        # Drop hotkey bindings for prompts that no longer exist.
+        if hasattr(self, "_hotkey_mgr"):
+            self._apply_all_hotkeys()
+            self._refresh_menu_labels()
+        self._lcars.reload(self._library_payload())
 
     def _persist_clips(self):
         save_clips(self._clips)
         self._rebuild_clips_menu()
-        self._lcars.reload({
-            "favorites": self._favorites,
-            "categories": self._categories,
-            "clips": self._clips,
-            "theme": self._theme,
-        })
+        if hasattr(self, "_hotkey_mgr"):
+            self._apply_all_hotkeys()
+            self._refresh_menu_labels()
+        self._lcars.reload(self._library_payload())
 
     def _set_status(self, status_kind, reset=True):
         """status_kind: 'idle' | 'busy' | 'ok' — resolves to current theme glyph."""
@@ -608,12 +794,7 @@ class App(rumps.App):
         return _copy
 
     def manage_clips(self, _):
-        self._lcars.show(theme=self._theme, payload={
-            "favorites": self._favorites,
-            "categories": self._categories,
-            "clips": self._clips,
-            "theme": self._theme,
-        }, open_clips=True)
+        self._lcars.show(self._library_payload(), open_clips=True)
 
     def _save_favorite_async(self, body):
         if not self._ensure_client():
@@ -678,11 +859,7 @@ class App(rumps.App):
     def edit_clipboard(self, _):
         current = pyperclip.paste()
         self._lcars.show(
-            {
-                "favorites": self._favorites,
-                "categories": self._categories,
-                "theme": self._theme,
-            },
+            self._library_payload(),
             auto_edit_clip=True,
             clip_text=current,
         )
@@ -731,11 +908,10 @@ class App(rumps.App):
     def reload_favorites(self, _):
         self._favorites, self._categories = load_favorites()
         self._rebuild_archive_menu()
-        self._lcars.reload({
-            "favorites": self._favorites,
-            "categories": self._categories,
-            "theme": self._theme,
-        })
+        if hasattr(self, "_hotkey_mgr"):
+            self._apply_all_hotkeys()
+            self._refresh_menu_labels()
+        self._lcars.reload(self._library_payload())
         rumps.notification(
             self.t("notif_resync"),
             f"{len(self._favorites)} record(s) / {len(self._categories)} categories",
@@ -831,32 +1007,16 @@ class App(rumps.App):
 
     @rumps.clicked(LBL_OPEN_LIBRARY)
     def open_library(self, _):
-        self._lcars.show({
-            "favorites": self._favorites,
-            "categories": self._categories,
-            "theme": self._theme,
-        })
+        self._lcars.show(self._library_payload())
 
     @rumps.clicked(LBL_CREATE_PROMPT)
     def create_prompt(self, _):
-        self._lcars.show(
-            {
-                "favorites": self._favorites,
-                "categories": self._categories,
-                "theme": self._theme,
-            },
-            auto_create=True,
-        )
+        self._lcars.show(self._library_payload(), auto_create=True)
 
     def _handle_lcars_message(self, msg):
         action = msg.get("action")
         if action == "ready":
-            self._lcars.reload({
-                "favorites": self._favorites,
-                "categories": self._categories,
-                "clips": self._clips,
-                "theme": self._theme,
-            })
+            self._lcars.reload(self._library_payload())
             if getattr(self._lcars, "_fire_create_on_ready", False):
                 self._lcars._fire_create_on_ready = False
                 self._lcars.fire_create_now()
@@ -867,6 +1027,9 @@ class App(rumps.App):
             if getattr(self._lcars, "_fire_clips_on_ready", False):
                 self._lcars._fire_clips_on_ready = False
                 self._lcars._fire("if (window.openClipsView) window.openClipsView();")
+            if getattr(self._lcars, "_fire_hotkeys_on_ready", False):
+                self._lcars._fire_hotkeys_on_ready = False
+                self._lcars._fire("if (window.openHotkeyManager) window.openHotkeyManager();")
             return
         if action == "theme_changed":
             new_theme = msg.get("theme")
@@ -1092,6 +1255,35 @@ class App(rumps.App):
                     x["category"] = new
             self._persist()
             return
+        if action == "hotkey_set":
+            aid = msg.get("action_id") or ""
+            mods = msg.get("mods") or []
+            key = msg.get("key") or ""
+            ok = self._hotkey_set(aid, mods, key)
+            self._lcars.reload(self._library_payload())
+            if ok:
+                rumps.notification(self.t("notif_complete"), "Hotkey bound", f"{format_combo(mods, key)}")
+            return
+        if action == "hotkey_unbind":
+            aid = msg.get("action_id") or ""
+            self._hotkey_unbind(aid)
+            self._lcars.reload(self._library_payload())
+            return
+        if action == "hotkey_set_enabled":
+            self._hotkeys_enabled = bool(msg.get("enabled", True))
+            self._hotkey_toggle_item.title = LBL_HOTKEYS_ON if self._hotkeys_enabled else LBL_HOTKEYS_OFF
+            self._hotkey_mgr.set_enabled(self._hotkeys_enabled)
+            save_hotkeys(self._hotkeys_enabled, self._hotkey_bindings)
+            self._refresh_menu_labels()
+            self._lcars.reload(self._library_payload())
+            return
+        if action == "hotkey_unbind_all":
+            self._hotkey_mgr.unbind_all()
+            self._hotkey_bindings = {}
+            save_hotkeys(self._hotkeys_enabled, self._hotkey_bindings)
+            self._refresh_menu_labels()
+            self._lcars.reload(self._library_payload())
+            return
         if action == "delete_category":
             name = (msg.get("name") or "").strip()
             if not name or name not in self._categories:
@@ -1104,6 +1296,36 @@ class App(rumps.App):
                     x["category"] = DEFAULT_CATEGORY
             self._persist()
             return
+
+    def _hotkey_set(self, action_id, mods, key):
+        if not action_id or not isinstance(mods, list) or not isinstance(key, str):
+            return False
+        # Reject duplicate (mods,key) — collisions are warned in JS, but we
+        # still defend at the Python boundary in case a stale UI state slips
+        # through.
+        canon_mods = sorted(m.lower() for m in mods)
+        canon_key = key.upper()
+        for aid, b in self._hotkey_bindings.items():
+            if aid == action_id:
+                continue
+            if sorted(m.lower() for m in (b.get("mods") or [])) == canon_mods and (b.get("key") or "").upper() == canon_key:
+                rumps.notification(self.t("notif_fault"), "Hotkey conflict", f"Already bound: {format_combo(mods, key)}")
+                return False
+        ok = self._hotkey_mgr.bind(action_id, mods, key)
+        if not ok:
+            rumps.notification(self.t("notif_fault"), "Hotkey rejected", f"OS refused {format_combo(mods, key)}")
+            return False
+        self._hotkey_bindings[action_id] = {"mods": list(mods), "key": key}
+        save_hotkeys(self._hotkeys_enabled, self._hotkey_bindings)
+        self._refresh_menu_labels()
+        return True
+
+    def _hotkey_unbind(self, action_id):
+        if action_id in self._hotkey_bindings:
+            self._hotkey_mgr.unbind(action_id)
+            self._hotkey_bindings.pop(action_id, None)
+            save_hotkeys(self._hotkeys_enabled, self._hotkey_bindings)
+            self._refresh_menu_labels()
 
     def _find_favorite(self, fav_id):
         for x in self._favorites:
@@ -1149,11 +1371,7 @@ class App(rumps.App):
 
     @rumps.clicked(LBL_HOTKEYS)
     def show_hotkeys(self, _):
-        rumps.alert(
-            f"{self.t('dlg_hotkeys_title')} — Stardate {stardate()}",
-            HOTKEY_INSTRUCTIONS_TEXT,
-            ok=self.t("btn_got_it"),
-        )
+        self._lcars.show(self._library_payload(), open_hotkeys=True)
 
     @rumps.clicked(LBL_HELP)
     def show_help(self, _):
