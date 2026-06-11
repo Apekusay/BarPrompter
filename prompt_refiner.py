@@ -97,7 +97,9 @@ def save_settings(settings):
     SETTINGS_PATH.write_text(json.dumps(settings, indent=2))
 
 # ── Menu labels ────────────────────────────────────────
-LBL_EDIT_CLIPBOARD = "Open clipboard in editor"
+LBL_OPEN_AS = "Open Clipboard As"
+LBL_OPEN_AS_PROMPT = "Prompt"
+LBL_OPEN_AS_CLIP = "Clip"
 LBL_REFINE = "Refine copied prompt"
 LBL_QUICK_SAVE = "Quick Save"
 LBL_QUICK_SAVE_PROMPT = "Prompt"
@@ -297,7 +299,8 @@ MENU_HOTKEY_TARGETS = [
     ("menu:save-clip",         "Quick Save: Clip"),
     ("menu:open-library",      "Open Library"),
     ("menu:create-prompt",     "Create new prompt"),
-    ("menu:edit-clipboard",    "Open clipboard in editor"),
+    ("menu:open-as-prompt",    "Open Clipboard As: Prompt"),
+    ("menu:open-as-clip",      "Open Clipboard As: Clip"),
     ("menu:new-category",      "New category"),
     ("menu:manage-categories", "Manage categories"),
     ("menu:manage-clips",      "Manage clips"),
@@ -374,6 +377,17 @@ class App(rumps.App):
         # Menu items that get a hotkey-combo suffix appended to their label.
         # Keep titles canonical here so we can rebuild on every binding change.
         self._menu_label_items = {}  # action_id -> (item, base_label)
+        # Open Clipboard As ▸ submenu — open the clipboard into an editor.
+        # Prompt → the New Prompt creator (title + category + body, pre-filled);
+        # Clip → the body-only Clipboard Editor. Leaves wired explicitly so they
+        # can be annotated with hotkey combos.
+        self._open_as_prompt_item = rumps.MenuItem(
+            LBL_OPEN_AS_PROMPT, callback=self.open_clipboard_as_prompt)
+        self._open_as_clip_item = rumps.MenuItem(
+            LBL_OPEN_AS_CLIP, callback=self.open_clipboard_as_clip)
+        self._open_as_menu = rumps.MenuItem(LBL_OPEN_AS)
+        self._open_as_menu.add(self._open_as_prompt_item)
+        self._open_as_menu.add(self._open_as_clip_item)
         # Quick Save ▸ submenu — automatic, no dialog. Prompt auto-titles +
         # auto-categorizes (committing the model's suggestion); Clip stores
         # the clipboard verbatim. Leaves wired explicitly so they can be
@@ -389,7 +403,7 @@ class App(rumps.App):
             rumps.MenuItem(LBL_OPEN_LIBRARY, callback=self.open_library),
             None,
             self._div_comm,
-            rumps.MenuItem(LBL_EDIT_CLIPBOARD, callback=self.edit_clipboard),
+            self._open_as_menu,
             rumps.MenuItem(LBL_REFINE, callback=self.refine_prompt),
             self._quick_save_menu,
             None,
@@ -443,7 +457,6 @@ class App(rumps.App):
             ("menu:refine", LBL_REFINE),
             ("menu:open-library", LBL_OPEN_LIBRARY),
             ("menu:create-prompt", LBL_CREATE_PROMPT),
-            ("menu:edit-clipboard", LBL_EDIT_CLIPBOARD),
             ("menu:new-category", LBL_NEW_CATEGORY),
             ("menu:manage-categories", LBL_MANAGE_CATEGORIES),
             ("menu:resync", LBL_RELOAD_ARCHIVE),
@@ -452,6 +465,9 @@ class App(rumps.App):
             item = _find(lbl)
             if item is not None:
                 self._menu_label_items[aid] = (item, lbl)
+        # Open Clipboard As leaves live inside a submenu — register refs directly.
+        self._menu_label_items["menu:open-as-prompt"] = (self._open_as_prompt_item, LBL_OPEN_AS_PROMPT)
+        self._menu_label_items["menu:open-as-clip"] = (self._open_as_clip_item, LBL_OPEN_AS_CLIP)
         # Quick Save leaves live inside a submenu — register their refs directly.
         self._menu_label_items["menu:save"] = (self._quick_save_prompt_item, LBL_QUICK_SAVE_PROMPT)
         self._menu_label_items["menu:save-clip"] = (self._quick_save_clip_item, LBL_QUICK_SAVE_CLIP)
@@ -505,8 +521,10 @@ class App(rumps.App):
                 self.open_library(None)
             elif action_id == "menu:create-prompt":
                 self.create_prompt(None)
-            elif action_id == "menu:edit-clipboard":
-                self.edit_clipboard(None)
+            elif action_id == "menu:open-as-prompt":
+                self.open_clipboard_as_prompt(None)
+            elif action_id == "menu:open-as-clip":
+                self.open_clipboard_as_clip(None)
             elif action_id == "menu:new-category":
                 self.new_category(None)
             elif action_id == "menu:manage-categories":
@@ -911,8 +929,18 @@ class App(rumps.App):
         text = (r.text or "").strip()
         return text or DEFAULT_CATEGORY
 
-    @rumps.clicked(LBL_EDIT_CLIPBOARD)
-    def edit_clipboard(self, _):
+    def open_clipboard_as_prompt(self, _):
+        """Open Clipboard As → Prompt: open the New Prompt creator with the
+        clipboard pre-filled in the body (you add a title + category)."""
+        current = pyperclip.paste()
+        self._console.show(
+            self._library_payload(),
+            auto_create=True,
+            create_text=current,
+        )
+
+    def open_clipboard_as_clip(self, _):
+        """Open Clipboard As → Clip: open the body-only Clipboard Editor."""
         current = pyperclip.paste()
         self._console.show(
             self._library_payload(),
@@ -1086,9 +1114,10 @@ class App(rumps.App):
         action = msg.get("action")
         if action == "ready":
             self._console.reload(self._library_payload())
-            if getattr(self._console, "_fire_create_on_ready", False):
-                self._console._fire_create_on_ready = False
-                self._console.fire_create_now()
+            queued_create = getattr(self._console, "_fire_create_on_ready", None)
+            if queued_create is not None:
+                self._console._fire_create_on_ready = None
+                self._console.fire_create_now(queued_create)
             queued_clip = getattr(self._console, "_fire_clip_on_ready", None)
             if queued_clip is not None:
                 self._console._fire_clip_on_ready = None

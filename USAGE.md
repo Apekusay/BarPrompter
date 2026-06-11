@@ -169,7 +169,7 @@ The window also re-renders when you change theme — every skin restyles the sam
 
 A **clip** is a text snippet with no title and no category — saved in `clips.json` next to `favorites.json`. Use clips for "I just want to stash this somewhere" without going through the prompt save flow.
 
-- **Save**: **Menu bar → Quick Save ▸ Clip** stashes the current clipboard instantly; or open the Clipboard Editor, type/paste text, and click **SAVE CLIP**.
+- **Save**: **Menu bar → Quick Save ▸ Clip** stashes the current clipboard instantly; or **Menu bar → Open Clipboard As ▸ Clip** to review/edit the text first, then click **SAVE CLIP**.
 - **Browse**: **Menu bar → Clips ▸** (click an item to copy), or the **CLIPS** button in the Library sidebar.
 - **Edit / Promote / Delete**: from the Library's clips view. **PROMOTE** runs the auto-title + auto-categorize flow and turns the clip into a full prompt.
 
@@ -216,7 +216,7 @@ BarPrompter has two hotkey paths: a built-in **Hotkey Manager** (recommended) an
 
 | Tab | Targets |
 |---|---|
-| **MENU** | Refine, Quick Save: Prompt, Quick Save: Clip, Open Library, Create new prompt, Open clipboard editor, New category, Manage categories, Re-sync archive |
+| **MENU** | Refine, Quick Save: Prompt, Quick Save: Clip, Open Clipboard As: Prompt, Open Clipboard As: Clip, Open Library, Create new prompt, New category, Manage categories, Re-sync archive |
 | **PROMPTS** | Every saved prompt — pressing the combo copies the body to the clipboard |
 | **CLIPS** | Every saved clip — pressing the combo copies the body to the clipboard |
 

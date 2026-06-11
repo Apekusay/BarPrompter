@@ -22,9 +22,16 @@ Glyphs are theme-defined; the LCARS, NES, BBS, Dark, and Light skins each ship d
 
 ## COMM section
 
-### Open clipboard in editor
+### Open Clipboard As ▸  *(submenu)*
 
-Opens the Console window with a **Clipboard Editor** panel pre-filled with the current clipboard contents. Five actions in the panel footer:
+Opens the Console with the current clipboard loaded into an editing surface — for when you want to *review or modify* before saving (unlike **Quick Save**, which is automatic). Two leaves pick the surface:
+
+| Leaf | Opens |
+|---|---|
+| **Prompt** | The **New Prompt editor** (Creator) with the clipboard pre-filled in the body. You type a **title**, pick a **category**, and **COMMIT** — the full, considered prompt surface. **IMPROVE** runs the body through the refine pipeline; **CLEAR** / **CANCEL** as usual. |
+| **Clip** | The body-only **Clipboard Editor** panel. |
+
+#### Clipboard Editor (the Clip leaf) — footer actions
 
 | Button | Effect |
 |---|---|
@@ -34,9 +41,11 @@ Opens the Console window with a **Clipboard Editor** panel pre-filled with the c
 | **SAVE TO LIBRARY** | Closes the editor and hands off to the standard prompt save flow (auto-title + auto-categorize + commit dialog). |
 | **CLOSE** | Dismisses the panel without changing the clipboard. |
 
-Single surface for the common loop "tweak this clipboard text → maybe refine it → maybe save it → paste it." No round-trip through native dialogs; the same WebView handles everything. If the library window isn't open yet, it opens with the editor panel pre-launched.
+Single surface for the common loop "tweak this clipboard text → maybe refine it → maybe save it → paste it." No round-trip through native dialogs; the same WebView handles everything. If the Console isn't open yet, it opens with the chosen surface pre-launched.
 
-Implementation: a sibling of the existing `creator` panel sharing the same CSS, with bridge actions `clip_write` / `clip_refine` / `clip_save` / `clip_save_clip`. Refine runs on a worker thread and pushes the result back via `applyRefinement`.
+Both leaves are bindable as global hotkeys (Hotkey Manager → MENU tab → **Open Clipboard As: Prompt** / **Open Clipboard As: Clip**).
+
+Implementation: the **Prompt** leaf reuses the `creator` panel (now accepting a pre-fill body via `startCreate(prefillBody)`); the **Clip** leaf opens the `clip-editor` sibling panel, with bridge actions `clip_write` / `clip_refine` / `clip_save` / `clip_save_clip`. Refine runs on a worker thread and pushes the result back via `applyRefinement`.
 
 ### Refine copied prompt
 
@@ -82,7 +91,7 @@ Quick-access list of every saved clip (small text snippets — no title, no cate
 
 **Clicking any item copies its body to the clipboard.** Below the items: **Manage clips…** opens the Console with the **CLIPS** view active.
 
-Clips are saved by **Quick Save ▸ Clip** or the **SAVE CLIP** button in the Clipboard Editor (see [Open clipboard in editor](#open-clipboard-in-editor)). They never get auto-titled or auto-categorized — promote a clip to a full prompt from the Library window's clip view if you want that.
+Clips are saved by **Quick Save ▸ Clip** or the **SAVE CLIP** button in the Clipboard Editor (see [Open Clipboard As](#open-clipboard-as--submenu)). They never get auto-titled or auto-categorized — promote a clip to a full prompt from the Library window's clip view if you want that.
 
 ### Open Library…
 
@@ -230,7 +239,8 @@ For anyone reading the source, here's where each menu item's logic lives in `pro
 
 | Menu item | Method | Notes |
 |---|---|---|
-| Open clipboard in editor | `edit_clipboard` | Synchronous `rumps.Window`; no model call |
+| Open Clipboard As ▸ Prompt | `open_clipboard_as_prompt` → `show(auto_create, create_text=…)` | Creator pre-filled with clipboard body |
+| Open Clipboard As ▸ Clip | `open_clipboard_as_clip` → `show(auto_edit_clip, clip_text=…)` | Body-only Clipboard Editor |
 | Refine copied prompt | `refine_prompt` → `_run` | Threaded; sets busy/ok glyph |
 | Quick Save ▸ Prompt | `save_clipboard` → `_save_favorite_async(auto=True)` | Threaded title/category; no dialog |
 | Quick Save ▸ Clip | `save_clipboard_clip` → `_save_clip` | Verbatim to `clips.json`; no LLM |

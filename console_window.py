@@ -1602,7 +1602,7 @@ function todayStardate() {
   return d.getUTCFullYear() + "." + String(Math.floor(diff)).padStart(3, "0");
 }
 
-window.startCreate = function() {
+window.startCreate = function(prefillBody) {
   setSection("creator");
   const c = document.getElementById("creator");
   document.getElementById("creator-sd").textContent = todayStardate();
@@ -1613,7 +1613,7 @@ window.startCreate = function() {
   const dl = document.getElementById("creator-cat-list");
   dl.innerHTML = (CATEGORIES || []).map(c => `<option value="${escapeAttr(c)}">`).join("");
   document.getElementById("creator-title").value = "";
-  document.getElementById("creator-body").value = "";
+  document.getElementById("creator-body").value = (typeof prefillBody === "string") ? prefillBody : "";
   document.getElementById("creator-title").focus();
   c.scrollIntoView({behavior: "smooth", block: "start"});
 }
@@ -2138,13 +2138,13 @@ class ConsoleWindow:
         self._bridge = None
         self._on_message = on_message
         self._pending_data = None
-        self._fire_create_on_ready = False
+        self._fire_create_on_ready = None  # str (prefill body) or None
         self._fire_clip_on_ready = None  # str or None
         self._fire_clips_on_ready = False
         self._fire_hotkeys_on_ready = False
         self._initial_theme = initial_theme
 
-    def show(self, payload, auto_create=False, auto_edit_clip=False, clip_text=None, open_clips=False, open_hotkeys=False):
+    def show(self, payload, auto_create=False, create_text=None, auto_edit_clip=False, clip_text=None, open_clips=False, open_hotkeys=False):
         first_build = self._window is None
         if first_build:
             self._build()
@@ -2154,9 +2154,11 @@ class ConsoleWindow:
         NSApp.activateIgnoringOtherApps_(True)
         if auto_create:
             if first_build:
-                self._fire_create_on_ready = True
+                # Carry the prefill body across the first-build ready delay.
+                # Use a sentinel so an empty-string prefill still fires.
+                self._fire_create_on_ready = create_text if create_text is not None else ""
             else:
-                self._fire("if (window.startCreate) window.startCreate();")
+                self.fire_create_now(create_text or "")
         if auto_edit_clip:
             if first_build:
                 self._fire_clip_on_ready = clip_text or ""
@@ -2202,10 +2204,11 @@ class ConsoleWindow:
             return
         self._fire(f"if (window.applyTheme) window.applyTheme({json.dumps(name)});")
 
-    def fire_create_now(self):
-        """Called from the bridge once the WebView reports ready and a queued
+    def fire_create_now(self, prefill=""):
+        """Open the New Prompt creator, optionally pre-filling the body. Called
+        directly, or from the bridge once the WebView reports ready and a queued
         open-create request was set."""
-        self._fire("if (window.startCreate) window.startCreate();")
+        self._fire(f"if (window.startCreate) window.startCreate({json.dumps(prefill)});")
 
     def _fire(self, js):
         if self._webview is not None:
