@@ -47,14 +47,16 @@ Both leaves are bindable as global hotkeys (Hotkey Manager → MENU tab → **Op
 
 Implementation: the **Prompt** leaf reuses the `creator` panel (now accepting a pre-fill body via `startCreate(prefillBody)`); the **Clip** leaf opens the `clip-editor` sibling panel, with bridge actions `clip_write` / `clip_refine` / `clip_save` / `clip_save_clip`. Refine runs on a worker thread and pushes the result back via `applyRefinement`.
 
-### Refine copied prompt
+### Refine copied prompt ▸  *(submenu)*
 
-Reads the current clipboard, sends it to the active model with a "rewrite this rough prompt clearly and actionably" system message, and writes the result back to the clipboard.
+A submenu with one leaf per **refiner** (a named system prompt), the default prefixed with **✓**, then a divider and **Manage refiners…**. Clicking a leaf reads the clipboard, sends it to the active model with *that refiner's* body as the system message, and writes the result back to the clipboard.
 
 - If the clipboard is empty → notification, no model call.
 - If a refine is already running → notification "Transmission in progress," no second call.
 - If credentials for the active provider aren't on file → walks you through the provider's credential prompts (see [providers.md](providers.md)). Cancelling aborts the refine.
 - After a successful refine, prompts: **Save to archive?** Choosing **Commit** kicks off the auto-title + auto-categorize flow.
+
+**Manage refiners…** opens the Console straight to the Refiners view (sidebar **⌬ REFINERS**), where you create / edit / delete refiners and set the default. The **default** refiner is the one used by the refine hotkey, the `refine` trigger file, and the Console **REFINE** / **IMPROVE** buttons. Full reference: [refiners.md](refiners.md).
 
 ### Quick Save ▸  *(submenu)*
 
@@ -207,7 +209,7 @@ For users wiring up Raycast / Karabiner / Hammerspoon / Alfred, BarPrompter also
 
 | Trigger filename | Action |
 |---|---|
-| `refine` | Same as **Refine copied prompt** |
+| `refine` | Refine the clipboard with the **default** refiner |
 | `save` | Same as **Quick Save ▸ Prompt** |
 | `save-clip` | Same as **Quick Save ▸ Clip** |
 | `open-library` | Same as **Open Library…** |
@@ -241,7 +243,8 @@ For anyone reading the source, here's where each menu item's logic lives in `pro
 |---|---|---|
 | Open Clipboard As ▸ Prompt | `open_clipboard_as_prompt` → `show(auto_create, create_text=…)` | Creator pre-filled with clipboard body |
 | Open Clipboard As ▸ Clip | `open_clipboard_as_clip` → `show(auto_edit_clip, clip_text=…)` | Body-only Clipboard Editor |
-| Refine copied prompt | `refine_prompt` → `_run` | Threaded; sets busy/ok glyph |
+| Refine copied prompt ▸ \<refiner\> | `_make_refine_callback` → `_run(refiner=…)` | Closure per refiner; threaded; sets busy/ok glyph. Bare hotkey/trigger → `refine_prompt` → `_run` with the default |
+| Refine copied prompt ▸ Manage refiners… | `manage_refiners` | Opens Console with `open_refiners=True` |
 | Quick Save ▸ Prompt | `save_clipboard` → `_save_favorite_async(auto=True)` | Threaded title/category; no dialog |
 | Quick Save ▸ Clip | `save_clipboard_clip` → `_save_clip` | Verbatim to `clips.json`; no LLM |
 | Prompt Archive ▸ \<item\> | `_make_copy_callback` | Closure per item |

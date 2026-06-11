@@ -7,6 +7,7 @@ Full reference for every feature. For a 30-second overview, see [README.md](READ
 - [Installation](#installation)
 - [First launch](#first-launch)
 - [Refining prompts](#refining-prompts)
+  - [Refiners](#refiners)
 - [Providers & models](#providers--models)
 - [The prompt archive](#the-prompt-archive)
 - [Console window](#console-window)
@@ -58,22 +59,28 @@ If you previously used an older single-provider build, your old `bedrock_base_ur
 
 ## Refining prompts
 
-A "refine" is a single round-trip to your selected model with a system prompt asking it to rewrite your input as a clear, actionable prompt and reply with **only** the refined text.
+A "refine" is a single round-trip to your selected model: your copied text is the input, and a **refiner** — a named system prompt — controls how it's rewritten. The model replies with **only** the refined text, which lands back on your clipboard.
 
 ### One-shot refine
 
 1. Copy any text (`⌘C`)
-2. Menu bar → **Refine copied prompt**
+2. Menu bar → **Refine copied prompt ▸** → pick a refiner (the **✓** one is the default)
 3. Wait for the busy glyph to flip back to idle
 4. `⌘V` — the refined prompt is on your clipboard
 
-### Iterative refine
+### Refiners
 
-After step 4 above, click **Refine again**. This re-runs the refine on whatever's currently on your clipboard — which is the previous refine. Each pass tightens the prompt.
+**Refine copied prompt** is a submenu — one entry per refiner. A refiner is just a Role (the name you see) and a Body (the system prompt sent to the model). BarPrompter ships with three:
 
-Empirically:
-- Simple asks usually peak at pass 2
-- Complex/technical briefs often improve through 3–4 passes
+- **General Refiner** (default) — clear, specific, actionable rewrite
+- **Documentation** — reshapes your text into a prompt for technical docs
+- **PRD/ERD** — reshapes it into a prompt for a Product Requirements Doc and/or an Entity-Relationship Diagram
+
+Manage them from the same submenu's **Manage refiners…** entry (or the **⌬ REFINERS** button in the Console sidebar): add your own, edit bodies, or change which one is the default. The default is what the refine **hotkey**, the `refine` **trigger file**, and the Console **REFINE** / **IMPROVE** buttons use.
+
+For the full reference — data model, seed set, invariants — see [docs/refiners.md](docs/refiners.md).
+
+> To iterate, refine again on the result that's already on your clipboard: open the submenu and pick a refiner a second time. Each pass tightens the prompt — simple asks usually peak at pass 2, complex briefs often improve through 3–4.
 
 ### Save dialog
 
@@ -333,6 +340,7 @@ Stderr lands in `/tmp/barprompter.err.log` — your first stop when something si
 | Path | Purpose |
 |---|---|
 | `~/Library/Application Support/BarPrompter/favorites.json` | The prompt archive (titles, bodies, categories) |
+| `~/Library/Application Support/BarPrompter/refiners.json` | Named refiners (role + system-prompt body); see [docs/refiners.md](docs/refiners.md) |
 | `~/Library/Application Support/BarPrompter/settings.json` | Active theme, provider, model |
 | `~/Library/Application Support/BarPrompter/triggers/` | Watched folder for hotkey trigger files |
 | `~/Library/Application Support/BarPrompter/favorites.corrupt.json` | Quarantined favorites if JSON parse fails |

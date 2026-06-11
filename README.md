@@ -22,12 +22,13 @@ A small glyph (e.g. **◣**) appears in your menu bar. On first refine, you'll b
 ## How a refine works
 
 1. Copy your rough prompt (`⌘C`) — from any app
-2. Click the menu bar glyph → **"Refine copied prompt"**
+2. Click the menu bar glyph → **"Refine copied prompt ▸"** and pick a **refiner** (the **✓** one is the default)
 3. Watch the icon: **idle → busy → done**
 4. Paste (`⌘V`) — the refined prompt is on your clipboard
-5. Want it sharper? Click **"Refine again"** for another pass
 
 After every refine you'll be offered to save the result to your **Prompt Archive** with an auto-generated title and category.
+
+A **refiner** is a named system prompt that controls *how* your text is rewritten — "make it concise," "turn it into documentation," "draft a PRD," etc. BarPrompter ships with **General Refiner** (the default), **Documentation**, and **PRD/ERD**, and you can add your own. See [`docs/refiners.md`](docs/refiners.md).
 
 ---
 
@@ -111,6 +112,7 @@ To start BarPrompter automatically at login, drop a launch agent at `~/Library/L
 
 - **[USAGE.md](USAGE.md)** — end-user reference: setup, every menu item, file layout, troubleshooting
 - **[docs/menu.md](docs/menu.md)** — every menu bar option and submenu, what each one does
+- **[docs/refiners.md](docs/refiners.md)** — named refiners: data model, the Refine submenu, the Console Refiners view, seed set
 - **[docs/skins.md](docs/skins.md)** — the visual theme system: how skins are structured, how to add one
 - **[docs/library.md](docs/library.md)** — the prompt library: data model, save flow, Console window, JSON editing
 - **[docs/providers.md](docs/providers.md)** — multi-provider model selection: Bedrock, Anthropic, DeepSeek, OpenAI-compatible
