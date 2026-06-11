@@ -54,6 +54,8 @@ DEFAULT_CATEGORY = "General"
 FAVORITES_DIR = Path.home() / "Library" / "Application Support" / "BarPrompter"
 FAVORITES_PATH = FAVORITES_DIR / "favorites.json"
 FAVORITES_CORRUPT_PATH = FAVORITES_DIR / "favorites.corrupt.json"
+CLIPS_PATH = FAVORITES_DIR / "clips.json"
+CLIPS_CORRUPT_PATH = FAVORITES_DIR / "clips.corrupt.json"
 SETTINGS_PATH = FAVORITES_DIR / "settings.json"
 TRIGGERS_DIR = FAVORITES_DIR / "triggers"
 TRIGGER_POLL_SEC = 0.5
@@ -94,10 +96,11 @@ def save_settings(settings):
 # ── LCARS labels ────────────────────────────────────────
 LBL_EDIT_CLIPBOARD = "Open clipboard in editor"
 LBL_REFINE = "Refine copied prompt"
-LBL_REFINE_AGAIN = "Refine again"
 LBL_SAVE_CLIP = "Commit clipboard to archive"
 LBL_ARCHIVE = "Prompt Archive"
-LBL_OPEN_LIBRARY = "Open LCARS Library…"
+LBL_CLIPS = "Clips"
+LBL_MANAGE_CLIPS = "Manage clips…"
+LBL_OPEN_LIBRARY = "Open Library…"
 LBL_CREATE_PROMPT = "Create new prompt…"
 LBL_NEW_CATEGORY = "New category…"
 LBL_MANAGE_CATEGORIES = "Manage categories…"
@@ -206,6 +209,29 @@ def save_favorites(items, categories):
     ))
 
 
+def load_clips():
+    if not CLIPS_PATH.exists():
+        return []
+    try:
+        data = json.loads(CLIPS_PATH.read_text())
+        items = data.get("clips", [])
+        if not isinstance(items, list):
+            raise ValueError("clips is not a list")
+        return items
+    except Exception as e:
+        try:
+            CLIPS_PATH.rename(CLIPS_CORRUPT_PATH)
+        except OSError:
+            pass
+        rumps.notification("LCARS // Clips Fault", "Corrupted clips quarantined", str(e))
+        return []
+
+
+def save_clips(items):
+    FAVORITES_DIR.mkdir(parents=True, exist_ok=True)
+    CLIPS_PATH.write_text(json.dumps({"clips": items}, indent=2))
+
+
 def suggest_category(provider_key, client, model, body, existing):
     """Ask the active model for a single category. Falls back to DEFAULT_CATEGORY on failure."""
     try:
@@ -257,6 +283,8 @@ class App(rumps.App):
         super().__init__(self.t("glyph_idle"), quit_button=None)
         self._archive_menu = rumps.MenuItem(LBL_ARCHIVE)
         self._archive_menu.add(rumps.MenuItem("(syncing…)"))
+        self._clips_menu = rumps.MenuItem(LBL_CLIPS)
+        self._clips_menu.add(rumps.MenuItem("(syncing…)"))
         self._theme_menu = rumps.MenuItem(LBL_THEME)
         self._theme_menu.add(rumps.MenuItem("(loading…)"))
         self._model_menu = rumps.MenuItem(LBL_MODEL)
@@ -266,15 +294,16 @@ class App(rumps.App):
         self._div_system = _disabled_divider(self.t("div_system"))
         self._quit_item = rumps.MenuItem(self.t("quit"), callback=rumps.quit_application)
         self.menu = [
+            rumps.MenuItem(LBL_OPEN_LIBRARY, callback=self.open_library),
+            None,
             self._div_comm,
             rumps.MenuItem(LBL_EDIT_CLIPBOARD, callback=self.edit_clipboard),
             rumps.MenuItem(LBL_REFINE, callback=self.refine_prompt),
-            rumps.MenuItem(LBL_REFINE_AGAIN, callback=self.refine_prompt),
             None,
             self._div_archive,
             rumps.MenuItem(LBL_SAVE_CLIP, callback=self.save_clipboard),
             self._archive_menu,
-            rumps.MenuItem(LBL_OPEN_LIBRARY, callback=self.open_library),
+            self._clips_menu,
             rumps.MenuItem(LBL_CREATE_PROMPT, callback=self.create_prompt),
             rumps.MenuItem(LBL_NEW_CATEGORY, callback=self.new_category),
             rumps.MenuItem(LBL_MANAGE_CATEGORIES, callback=self.manage_categories),
@@ -296,8 +325,10 @@ class App(rumps.App):
         self._client = None
         self._client_provider = None
         self._favorites, self._categories = load_favorites()
+        self._clips = load_clips()
         self._lcars = LCARSWindow(on_message=self._handle_lcars_message, initial_theme=self._theme)
         self._rebuild_archive_menu()
+        self._rebuild_clips_menu()
         self._ensure_client()
         TRIGGERS_DIR.mkdir(parents=True, exist_ok=True)
         self._trigger_timer = rumps.Timer(self._poll_triggers, TRIGGER_POLL_SEC)
@@ -437,6 +468,17 @@ class App(rumps.App):
         self._lcars.reload({
             "favorites": self._favorites,
             "categories": self._categories,
+            "clips": self._clips,
+            "theme": self._theme,
+        })
+
+    def _persist_clips(self):
+        save_clips(self._clips)
+        self._rebuild_clips_menu()
+        self._lcars.reload({
+            "favorites": self._favorites,
+            "categories": self._categories,
+            "clips": self._clips,
             "theme": self._theme,
         })
 
@@ -530,6 +572,48 @@ class App(rumps.App):
                 self.t("msg_paste"),
             )
         return _copy
+
+    def _rebuild_clips_menu(self):
+        self._clips_menu.clear()
+        clips_sorted = sorted(
+            self._clips,
+            key=lambda x: x.get("created_at", ""),
+            reverse=True,
+        )
+        if not clips_sorted:
+            self._clips_menu.add(_disabled_divider("(no clips)"))
+        else:
+            for idx, clip in enumerate(clips_sorted, start=1):
+                preview = (clip.get("body", "") or "").replace("\n", " ").replace("\r", " ").strip()
+                if len(preview) > 60:
+                    preview = preview[:59] + "…"
+                if not preview:
+                    preview = "(empty)"
+                label = f"{idx:02d} ▸ {preview}"
+                if len(label) > MENU_TITLE_MAX:
+                    label = label[: MENU_TITLE_MAX - 1] + "…"
+                self._clips_menu.add(rumps.MenuItem(label, callback=self._make_clip_copy_callback(clip)))
+        self._clips_menu.add(None)
+        self._clips_menu.add(rumps.MenuItem(LBL_MANAGE_CLIPS, callback=self.manage_clips))
+
+    def _make_clip_copy_callback(self, clip):
+        def _copy(_):
+            pyperclip.copy(clip.get("body", ""))
+            self._set_status("ok")
+            rumps.notification(
+                self.t("notif_complete"),
+                "Clip copied",
+                self.t("msg_paste"),
+            )
+        return _copy
+
+    def manage_clips(self, _):
+        self._lcars.show(theme=self._theme, payload={
+            "favorites": self._favorites,
+            "categories": self._categories,
+            "clips": self._clips,
+            "theme": self._theme,
+        }, open_clips=True)
 
     def _save_favorite_async(self, body):
         if not self._ensure_client():
@@ -770,6 +854,7 @@ class App(rumps.App):
             self._lcars.reload({
                 "favorites": self._favorites,
                 "categories": self._categories,
+                "clips": self._clips,
                 "theme": self._theme,
             })
             if getattr(self._lcars, "_fire_create_on_ready", False):
@@ -779,6 +864,9 @@ class App(rumps.App):
             if queued_clip is not None:
                 self._lcars._fire_clip_on_ready = None
                 self._lcars.open_clipboard_editor(queued_clip)
+            if getattr(self._lcars, "_fire_clips_on_ready", False):
+                self._lcars._fire_clips_on_ready = False
+                self._lcars._fire("if (window.openClipsView) window.openClipsView();")
             return
         if action == "theme_changed":
             new_theme = msg.get("theme")
@@ -903,6 +991,88 @@ class App(rumps.App):
                 return
             self._lcars.close_clipboard_editor()
             self._save_favorite_async(body)
+            return
+        if action == "clip_save_clip":
+            body = msg.get("body") or ""
+            if not body.strip():
+                self._lcars.clip_busy_done()
+                return
+            entry = {
+                "id": uuid.uuid4().hex,
+                "body": body,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            }
+            self._clips.append(entry)
+            self._persist_clips()
+            self._set_status("ok")
+            rumps.notification(
+                self.t("notif_complete"),
+                "Clip saved",
+                f"Stardate {stardate()}",
+            )
+            self._lcars.clip_busy_done()
+            self._lcars.close_clipboard_editor()
+            return
+        if action == "clip_copy":
+            target_id = msg.get("id")
+            clip = next((c for c in self._clips if c.get("id") == target_id), None)
+            body = (clip or {}).get("body", "") if clip else (msg.get("body") or "")
+            pyperclip.copy(body)
+            self._set_status("ok")
+            rumps.notification(
+                self.t("notif_complete"),
+                "Clip copied",
+                self.t("msg_paste"),
+            )
+            return
+        if action == "clip_delete":
+            target_id = msg.get("id")
+            self._clips = [c for c in self._clips if c.get("id") != target_id]
+            self._persist_clips()
+            return
+        if action == "clip_edit":
+            target_id = msg.get("id")
+            new_body = msg.get("body") or ""
+            if not new_body.strip():
+                return
+            for c in self._clips:
+                if c.get("id") == target_id:
+                    c["body"] = new_body
+                    c["updated_at"] = datetime.now(timezone.utc).isoformat()
+                    break
+            self._persist_clips()
+            return
+        if action == "clip_promote":
+            target_id = msg.get("id")
+            clip = next((c for c in self._clips if c.get("id") == target_id), None)
+            if not clip:
+                return
+            body = clip.get("body", "")
+            if not body.strip():
+                return
+            self._clips = [c for c in self._clips if c.get("id") != target_id]
+            self._persist_clips()
+            self._save_favorite_async(body)
+            return
+        if action == "creator_improve":
+            body = msg.get("body") or ""
+            if not body.strip() or not self._ensure_client():
+                self._lcars.creator_busy_done()
+                return
+            def _work_improve():
+                prev_busy = self._busy
+                self._busy = True
+                self._set_status("busy", reset=False)
+                try:
+                    improved = self.refine(body)
+                    self._lcars.push_creator_improvement(improved)
+                    self._set_status("ok")
+                except Exception as e:
+                    self._lcars.creator_busy_done()
+                    rumps.notification(self.t("notif_fault"), "Improvement failed", str(e))
+                finally:
+                    self._busy = prev_busy
+            threading.Thread(target=_work_improve, daemon=True).start()
             return
         if action == "new_category":
             name = (msg.get("name") or "").strip()

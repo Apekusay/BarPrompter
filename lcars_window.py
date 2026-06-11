@@ -105,6 +105,10 @@ body {
 }
 .bar-top .seg { flex: 1; }
 .bar-top .cap { width: 60px; border-radius: 0 20px 20px 0; }
+.bar-bottom .seg { flex: 1; }
+.bar-bottom .cap { width: 60px; border-radius: 0 20px 20px 0; }
+.header-left { display: flex; align-items: center; gap: 16px; }
+.header-newprompt { flex-shrink: 0; }
 .seg-a { background: var(--orange); }
 .seg-b { background: var(--lavender); }
 .seg-c { background: var(--blue-ice); }
@@ -326,12 +330,12 @@ body {
 .copy-mini.flash { background: var(--gold); }
 
 .panel-cat {
-  font-size: 0.65rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--black);
   background: var(--blue-ice);
-  padding: 2px 8px;
-  border-radius: 8px;
+  padding: 3px 10px;
+  border-radius: 9px;
   letter-spacing: 0.05em;
   flex-shrink: 0;
 }
@@ -596,28 +600,37 @@ body {
   border-radius: 0 18px 0 0;
   overflow: hidden;
   background: rgba(255, 153, 51, 0.04);
+  flex-shrink: 0;
 }
 .panel.active { border-color: var(--gold); }
 .panel-head {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
   background: var(--orange);
   color: var(--black);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 1.05rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   cursor: pointer;
   user-select: none;
 }
+.panel-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.panel-row--meta { gap: 10px; }
+.panel-row--actions { justify-content: flex-start; padding-left: 88px; }
 .panel-idx {
   background: var(--black);
   color: var(--gold);
-  padding: 2px 9px;
-  border-radius: 8px;
-  font-size: 0.72rem;
+  padding: 3px 11px;
+  border-radius: 9px;
+  font-size: 0.85rem;
   letter-spacing: 0.06em;
   flex-shrink: 0;
 }
@@ -627,14 +640,15 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 1.1rem;
 }
 .panel-stardate {
-  font-size: 0.65rem;
+  font-size: 0.78rem;
   font-weight: 500;
   color: var(--black);
   background: var(--gold);
-  padding: 2px 8px;
-  border-radius: 8px;
+  padding: 3px 10px;
+  border-radius: 9px;
   letter-spacing: 0.05em;
   flex-shrink: 0;
 }
@@ -654,8 +668,8 @@ body {
 }
 .panel.expanded .panel-body {
   padding: 14px 18px;
-  max-height: 480px;
-  overflow-y: auto;
+  max-height: none;
+  overflow-y: visible;
   border-top-width: 1px;
 }
 .panel-head { transition: background 0.15s ease; }
@@ -667,15 +681,15 @@ body {
   flex-shrink: 0;
 }
 .panel-head .panel-actions .pill {
-  padding: 5px 11px;
-  font-size: 0.7rem;
-  min-height: 26px;
-  border-radius: 13px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  min-height: 30px;
+  border-radius: 15px;
 }
 .panel-head .expand-chevron {
   display: inline-block;
   transition: transform 0.2s ease;
-  font-size: 0.85rem;
+  font-size: 1rem;
   margin-left: 4px;
   flex-shrink: 0;
 }
@@ -818,6 +832,7 @@ body {
       <div class="block b3" style="cursor:pointer" onclick="setCat('__all__')">ALL ▸</div>
       <div id="cat-list" class="cat-list"></div>
       <div class="cat-actions">
+        <button class="cat-btn" id="clips-btn" onclick="openClipsView()">✂ CLIPS <span class="cat-chip-count" id="clips-count">00</span></button>
         <button class="cat-btn cat-btn--alt" onclick="manageCats()">⚙ MANAGE CATEGORIES</button>
         <button class="cat-btn cat-btn--hotkey" onclick="showHotkeys()">⌘ HOTKEYS</button>
       </div>
@@ -826,7 +841,10 @@ body {
 
     <main class="main">
       <div class="header-row">
-        <div class="title">PROMPT ARCHIVE</div>
+        <div class="header-left">
+          <div class="title">PROMPT ARCHIVE</div>
+          <button class="pill pill--gold header-newprompt" onclick="startCreate()">＋ NEW PROMPT</button>
+        </div>
         <div class="header-right">
           <select id="theme-select" onchange="changeTheme(this.value)" title="Visual skin">
             <option value="lcars">LCARS</option>
@@ -841,7 +859,6 @@ body {
 
       <div class="search-row">
         <input id="search" placeholder="FILTER ARCHIVE…" autocomplete="off" />
-        <button class="pill pill--gold" onclick="startCreate()">＋ NEW PROMPT</button>
       </div>
 
       <div class="creator" id="creator">
@@ -858,8 +875,10 @@ body {
           <label>BODY</label>
           <textarea id="creator-body" placeholder="Paste or write the prompt body…"></textarea>
           <div class="creator-foot">
-            <button class="pill" onclick="commitCreate()">COMMIT</button>
-            <button class="pill pill--alert" onclick="cancelCreate()">CANCEL</button>
+            <button class="pill" id="creator-commit" onclick="commitCreate()">COMMIT</button>
+            <button class="pill pill--blue" id="creator-improve" onclick="improveCreate()">IMPROVE</button>
+            <button class="pill pill--violet" id="creator-clear" onclick="clearCreate()">CLEAR</button>
+            <button class="pill pill--alert" id="creator-cancel" onclick="cancelCreate()">CANCEL</button>
           </div>
         </div>
       </div>
@@ -892,6 +911,7 @@ body {
           <div class="creator-foot">
             <button class="pill" id="clip-btn-copy" onclick="clipCopy()">COPY TO CLIPBOARD</button>
             <button class="pill pill--gold" id="clip-btn-refine" onclick="clipRefine()">REFINE</button>
+            <button class="pill pill--blue" id="clip-btn-saveclip" onclick="clipSaveClip()">SAVE CLIP</button>
             <button class="pill pill--violet" id="clip-btn-save" onclick="clipSave()">SAVE TO LIBRARY</button>
             <button class="pill pill--alert" onclick="clipClose()">CLOSE</button>
           </div>
@@ -976,6 +996,7 @@ body {
 <script>
 let FAVORITES = [];
 let CATEGORIES = [];
+let CLIPS = [];
 let FILTER = "";
 let ACTIVE_CAT = "__all__";
 
@@ -1036,6 +1057,11 @@ function escapeAttr(s) {
 
 function render() {
   renderCategories();
+  const clipsCount = document.getElementById("clips-count");
+  if (clipsCount) clipsCount.textContent = String(CLIPS.length).padStart(2, "0");
+  const clipsBtn = document.getElementById("clips-btn");
+  if (clipsBtn) clipsBtn.classList.toggle("cat-btn--active", ACTIVE_CAT === "__clips__");
+  if (ACTIVE_CAT === "__clips__") { renderClips(); return; }
   const list = document.getElementById("list");
   let pool = FAVORITES.slice();
   if (ACTIVE_CAT !== "__all__") {
@@ -1070,18 +1096,22 @@ function render() {
     return `
       <div class="panel" data-id="${item.id}">
         <div class="panel-head" onclick="toggle('${item.id}')">
-          <span class="panel-idx">${idx}</span>
-          <span class="panel-cat">${cat}</span>
-          <span class="panel-title">${title}</span>
-          <span class="panel-stardate">SD ${date}</span>
-          <span class="panel-actions" onclick="event.stopPropagation()">
-            <button class="pill" onclick="copyItem('${item.id}', event)">COPY</button>
-            <button class="pill pill--gold" onclick="startEdit('${item.id}', event)">EDIT</button>
-            <button class="pill pill--violet" onclick="rename('${item.id}', event)">RENAME</button>
-            <button class="pill pill--blue" onclick="moveItem('${item.id}', event)">MOVE</button>
-            <button class="pill pill--alert" onclick="del('${item.id}', event)">DELETE</button>
-          </span>
-          <span class="expand-chevron">▸</span>
+          <div class="panel-row panel-row--meta">
+            <span class="panel-idx">${idx}</span>
+            <span class="panel-cat">${cat}</span>
+            <span class="panel-title">${title}</span>
+            <span class="panel-stardate">SD ${date}</span>
+            <span class="expand-chevron">▸</span>
+          </div>
+          <div class="panel-row panel-row--actions" onclick="event.stopPropagation()">
+            <span class="panel-actions">
+              <button class="pill" onclick="copyItem('${item.id}', event)">COPY</button>
+              <button class="pill pill--gold" onclick="startEdit('${item.id}', event)">EDIT</button>
+              <button class="pill pill--violet" onclick="rename('${item.id}', event)">RENAME</button>
+              <button class="pill pill--blue" onclick="moveItem('${item.id}', event)">MOVE</button>
+              <button class="pill pill--alert" onclick="del('${item.id}', event)">DELETE</button>
+            </span>
+          </div>
         </div>
         <div class="panel-body">${body}</div>
         <div class="panel-edit" onclick="event.stopPropagation()">
@@ -1100,27 +1130,126 @@ function render() {
 
 function setCat(c) {
   ACTIVE_CAT = c;
+  setSection("list");
   render();
+}
+
+window.openClipsView = function() {
+  ACTIVE_CAT = "__clips__";
+  setSection("list");
+  render();
+}
+
+function renderClips() {
+  const list = document.getElementById("list");
+  document.getElementById("count").textContent = String(CLIPS.length).padStart(2, "0");
+  let pool = CLIPS.slice();
+  pool.sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
+  const f = FILTER.toLowerCase();
+  const filtered = !f ? pool : pool.filter(x => (x.body || "").toLowerCase().includes(f));
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty">' +
+      (CLIPS.length ? "NO MATCHING CLIPS" : "NO CLIPS — SAVE ONE FROM THE CLIPBOARD EDITOR") +
+      "</div>";
+    return;
+  }
+  list.innerHTML = filtered.map((clip, i) => {
+    const idx = String(i + 1).padStart(2, "0");
+    const body = escapeHtml(clip.body || "");
+    const date = formatStardate(clip.created_at);
+    return `
+      <div class="panel panel--clip" data-clip-id="${clip.id}">
+        <div class="panel-head">
+          <div class="panel-row panel-row--meta">
+            <span class="panel-idx">${idx}</span>
+            <span class="panel-cat">CLIP</span>
+            <span class="panel-stardate">SD ${date}</span>
+          </div>
+          <div class="panel-row panel-row--actions">
+            <span class="panel-actions">
+              <button class="pill" onclick="clipCopyItem('${clip.id}')">COPY</button>
+              <button class="pill pill--gold" onclick="clipStartEdit('${clip.id}')">EDIT</button>
+              <button class="pill pill--violet" onclick="clipPromote('${clip.id}')">PROMOTE</button>
+              <button class="pill pill--alert" onclick="clipDelete('${clip.id}')">DELETE</button>
+            </span>
+          </div>
+        </div>
+        <div class="panel-body" style="padding: 14px 18px; max-height: none; border-top-width: 1px;">${body}</div>
+        <div class="panel-edit" onclick="event.stopPropagation()">
+          <label for="clip-edit-body-${clip.id}">BODY</label>
+          <textarea id="clip-edit-body-${clip.id}">${body}</textarea>
+          <div class="panel-edit-foot">
+            <button class="pill" onclick="clipCommitEdit('${clip.id}')">SAVE</button>
+            <button class="pill pill--alert" onclick="clipCancelEdit('${clip.id}')">CANCEL</button>
+          </div>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function clipCopyItem(id) {
+  const clip = CLIPS.find(x => x.id === id);
+  if (clip) send("clip_copy", {id, body: clip.body || ""});
+}
+
+function clipDelete(id) {
+  if (!confirm("Delete this clip?")) return;
+  send("clip_delete", {id});
+}
+
+function clipPromote(id) {
+  send("clip_promote", {id});
+}
+
+function clipStartEdit(id) {
+  const p = document.querySelector(`.panel[data-clip-id="${id}"]`);
+  if (p) p.classList.add("editing");
+}
+
+function clipCancelEdit(id) {
+  const p = document.querySelector(`.panel[data-clip-id="${id}"]`);
+  if (p) p.classList.remove("editing");
+}
+
+function clipCommitEdit(id) {
+  const ta = document.getElementById(`clip-edit-body-${id}`);
+  if (!ta) return;
+  const body = ta.value;
+  if (!body.trim()) { alert("Body cannot be empty."); return; }
+  send("clip_edit", {id, body});
+  const p = document.querySelector(`.panel[data-clip-id="${id}"]`);
+  if (p) p.classList.remove("editing");
+}
+
+// Mutually-exclusive sections: only one of creator/clip-editor/cat-manager/list visible at a time.
+function setSection(name) {
+  ["creator", "clip-editor", "cat-manager"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && id !== name) el.classList.remove("open");
+  });
+  if (name && name !== "list") {
+    const el = document.getElementById(name);
+    if (el) el.classList.add("open");
+  }
+  const list = document.getElementById("list");
+  if (list) list.style.display = (name && name !== "list") ? "none" : "";
 }
 
 function newCategory() { openCatManager(true); }
 function manageCats()  { openCatManager(false); }
 
 function openCatManager(focusAdd) {
-  const el = document.getElementById("cat-manager");
+  setSection("cat-manager");
   renderCatRows();
   document.getElementById("cat-add-input").value = "";
-  el.classList.add("open");
-  document.getElementById("list").style.display = "none";
-  el.scrollIntoView({behavior: "smooth", block: "start"});
+  document.getElementById("cat-manager").scrollIntoView({behavior: "smooth", block: "start"});
   if (focusAdd) {
     setTimeout(() => document.getElementById("cat-add-input").focus(), 100);
   }
 }
 
 function catManagerClose() {
-  document.getElementById("cat-manager").classList.remove("open");
-  document.getElementById("list").style.display = "";
+  setSection("list");
 }
 
 function renderCatRows() {
@@ -1272,8 +1401,8 @@ function todayStardate() {
 }
 
 window.startCreate = function() {
+  setSection("creator");
   const c = document.getElementById("creator");
-  c.classList.add("open");
   document.getElementById("creator-sd").textContent = todayStardate();
   // Pre-fill category with the current filter, if any
   const catInput = document.getElementById("creator-category");
@@ -1288,7 +1417,7 @@ window.startCreate = function() {
 }
 
 function cancelCreate() {
-  document.getElementById("creator").classList.remove("open");
+  setSection("list");
 }
 
 function commitCreate() {
@@ -1298,21 +1427,54 @@ function commitCreate() {
   if (!title) { alert("Title cannot be empty."); return; }
   if (!body.trim()) { alert("Body cannot be empty."); return; }
   send("create", {title, body, category});
-  document.getElementById("creator").classList.remove("open");
+  setSection("list");
+}
+
+function clearCreate() {
+  document.getElementById("creator-title").value = "";
+  document.getElementById("creator-category").value = "";
+  document.getElementById("creator-body").value = "";
+  document.getElementById("creator-title").focus();
+}
+
+function setCreatorBusy(busy) {
+  ["creator-commit", "creator-improve", "creator-clear", "creator-cancel"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = busy;
+  });
+  const btn = document.getElementById("creator-improve");
+  if (btn) btn.textContent = busy ? "IMPROVING…" : "IMPROVE";
+}
+
+function improveCreate() {
+  const body = document.getElementById("creator-body").value;
+  if (!body.trim()) { alert("Body is empty — nothing to improve."); return; }
+  setCreatorBusy(true);
+  send("creator_improve", {body});
+}
+
+window.applyCreatorImprovement = function(text) {
+  if (typeof text === "string") {
+    document.getElementById("creator-body").value = text;
+  }
+  setCreatorBusy(false);
+}
+
+window.creatorBusyDone = function() {
+  setCreatorBusy(false);
 }
 
 window.startClipboardEditor = function(text) {
-  const el = document.getElementById("clip-editor");
+  setSection("clip-editor");
   const ta = document.getElementById("clip-editor-body");
   ta.value = (typeof text === "string") ? text : "";
   setClipBusy(false, "CLIPBOARD EDITOR");
-  el.classList.add("open");
-  el.scrollIntoView({behavior: "smooth", block: "start"});
+  document.getElementById("clip-editor").scrollIntoView({behavior: "smooth", block: "start"});
   ta.focus();
 }
 
 function clipClose() {
-  document.getElementById("clip-editor").classList.remove("open");
+  setSection("list");
 }
 
 function clipCopy() {
@@ -1336,8 +1498,16 @@ function clipSave() {
   send("clip_save", {body: text});
 }
 
+function clipSaveClip() {
+  const ta = document.getElementById("clip-editor-body");
+  const text = ta.value;
+  if (!text.trim()) { alert("Nothing to save."); return; }
+  setClipBusy(true, "SAVING CLIP…");
+  send("clip_save_clip", {body: text});
+}
+
 function setClipBusy(busy, statusText) {
-  const ids = ["clip-btn-copy", "clip-btn-refine", "clip-btn-save"];
+  const ids = ["clip-btn-copy", "clip-btn-refine", "clip-btn-save", "clip-btn-saveclip"];
   ids.forEach(id => {
     const b = document.getElementById(id);
     if (b) b.disabled = !!busy;
@@ -1438,9 +1608,11 @@ window.lcarsLoad = function(payload) {
   if (Array.isArray(payload)) {
     FAVORITES = payload;
     CATEGORIES = [];
+    CLIPS = [];
   } else if (payload && typeof payload === "object") {
     FAVORITES = payload.favorites || [];
     CATEGORIES = payload.categories || [];
+    CLIPS = payload.clips || [];
     if (payload.theme) {
       applyTheme(payload.theme);
     }
@@ -1504,9 +1676,10 @@ class LCARSWindow:
         self._pending_data = None
         self._fire_create_on_ready = False
         self._fire_clip_on_ready = None  # str or None
+        self._fire_clips_on_ready = False
         self._initial_theme = initial_theme
 
-    def show(self, payload, auto_create=False, auto_edit_clip=False, clip_text=None):
+    def show(self, payload, auto_create=False, auto_edit_clip=False, clip_text=None, open_clips=False):
         first_build = self._window is None
         if first_build:
             self._build()
@@ -1524,6 +1697,11 @@ class LCARSWindow:
                 self._fire_clip_on_ready = clip_text or ""
             else:
                 self.open_clipboard_editor(clip_text or "")
+        if open_clips:
+            if first_build:
+                self._fire_clips_on_ready = True
+            else:
+                self._fire("if (window.openClipsView) window.openClipsView();")
 
     def open_clipboard_editor(self, text):
         self._fire(f"if (window.startClipboardEditor) window.startClipboardEditor({json.dumps(text)});")
@@ -1539,6 +1717,12 @@ class LCARSWindow:
 
     def close_clipboard_editor(self):
         self._fire("if (window.clipCloseFromHost) window.clipCloseFromHost();")
+
+    def push_creator_improvement(self, text):
+        self._fire(f"if (window.applyCreatorImprovement) window.applyCreatorImprovement({json.dumps(text)});")
+
+    def creator_busy_done(self):
+        self._fire("if (window.creatorBusyDone) window.creatorBusyDone();")
 
     def set_theme(self, name, window_title=None):
         """Push a theme change into the live WebView (no rebuild needed)."""

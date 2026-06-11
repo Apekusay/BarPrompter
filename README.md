@@ -53,10 +53,12 @@ See [`USAGE.md`](USAGE.md#providers--models) for the full provider matrix, inclu
 Every saved prompt lives under `~/Library/Application Support/BarPrompter/favorites.json` and is browsable three ways:
 
 - **Menu bar → Prompt Archive ▸** — fast keyboard-driven submenus, grouped by category
-- **Open LCARS Library…** — full-screen Star Trek bridge UI with filter, copy, edit, rename, move, delete
+- **Open Library…** — full-screen Star Trek bridge UI with filter, copy, edit, rename, move, delete
 - **Edit archive (TextEdit)…** — raw JSON, then **Re-sync archive** to reload without restarting
 
 You can also create prompts from scratch (**Create new prompt…**) and manage categories (**New category…**, **Manage categories…**).
+
+**Clips** are a separate, friction-free snippet store: open the Clipboard Editor and hit **SAVE CLIP** to stash a text blob with no title or category. Browse them via **Menu bar → Clips ▸** or the **CLIPS** button in the Library sidebar. Promote any clip to a full prompt later if you change your mind.
 
 ---
 

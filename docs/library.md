@@ -13,6 +13,7 @@ BarPrompter is two apps in one: a **prompt refiner** (one-shot LLM rewrite) and 
 - [Categories](#categories)
 - [Auto-titling and auto-categorization](#auto-titling-and-auto-categorization)
 - [The LCARS Library window](#the-lcars-library-window)
+- [Clips — frictionless snippets](#clips--frictionless-snippets)
 - [Manual JSON editing](#manual-json-editing)
 - [Corruption recovery](#corruption-recovery)
 - [Backup and sync](#backup-and-sync)
@@ -131,7 +132,7 @@ The submenu rebuilds every time the favorites file changes. If you have hundreds
 
 ### LCARS Library window
 
-**Menu bar → Open LCARS Library…** opens the full WebView. See [the dedicated section below](#the-lcars-library-window).
+**Menu bar → Open Library…** opens the full WebView. See [the dedicated section below](#the-lcars-library-window).
 
 ---
 
@@ -204,7 +205,7 @@ Both calls are wrapped in `try/except` so a model failure (rate limit, network e
 
 ## The LCARS Library window
 
-A native NSWindow hosting a WebKit view, opened via **Menu bar → Open LCARS Library…**. Bridges to Python via `pyobjc` — clicking COPY, EDIT, RENAME, MOVE, DELETE in the WebView calls back into the running app.
+A native NSWindow hosting a WebKit view, opened via **Menu bar → Open Library…**. Bridges to Python via `pyobjc` — clicking COPY, EDIT, RENAME, MOVE, DELETE in the WebView calls back into the running app.
 
 ### Layout
 
@@ -250,6 +251,66 @@ The Python ↔ JS bridge is small: when the user clicks an action, JS calls `win
 - **No keyboard shortcuts inside the window** — clicks only. (You can use the menu bar trigger files for app-level shortcuts.)
 - **No drag-to-reorder.** Order is by `created_at` desc and currently fixed.
 - **No multi-select.** Operations are one prompt at a time.
+
+---
+
+## Clips — frictionless snippets
+
+A **clip** is a sibling concept to a prompt: a small text blob with **no title and no category**, persisted in its own file. Clips exist for the common case where you want to stash some text fast — a snippet you might paste back later — without going through the prompt save flow's auto-title / auto-categorize / commit dialog.
+
+### Data model
+
+```json
+{
+  "id": "a1b2c3d4-…",
+  "body": "Some text the user wanted to keep.",
+  "created_at": "2026-06-11T14:32:08.117432+00:00",
+  "updated_at": "2026-06-11T14:35:01.880101+00:00"
+}
+```
+
+`updated_at` is only present after an edit. No `title`, no `category` — by design.
+
+### Files on disk
+
+- `~/Library/Application Support/BarPrompter/clips.json` — the clips store.
+- `clips.corrupt.json` — quarantine for malformed JSON (same recovery flow as favorites).
+
+Schema: `{"clips": [{...}, ...]}`. There's no category list — clips have no categories.
+
+### Saving a clip
+
+The only entry point for saving is the **SAVE CLIP** button in the Clipboard Editor (Library window's clipboard editor panel). It:
+
+1. Appends `{id, body, created_at}` to the in-memory list.
+2. Writes `clips.json`.
+3. Rebuilds the menu bar **Clips ▸** submenu and reloads the LCARS window.
+4. Fires a "Clip saved" notification.
+5. Closes the Clipboard Editor.
+
+No LLM calls. No dialog. No retention cap — clips live until you delete them.
+
+### Browsing clips
+
+Two surfaces:
+
+1. **Menu bar → Clips ▸** — newest-first list of `NN ▸ <first 60 chars>` items. Click an item to copy its body to the clipboard. The `Manage clips…` entry at the bottom opens the Library with the clips view active.
+2. **LCARS Library window → CLIPS sidebar button** — toggles into the clips view. Each clip renders as a panel card with its body shown in full and four action pills:
+
+   | Pill | Effect |
+   |---|---|
+   | **COPY** | Push body to clipboard. |
+   | **EDIT** | Open the in-place body editor. SAVE persists, CANCEL discards. |
+   | **PROMOTE** | Convert this clip into a full prompt — removes it from `clips.json` and routes the body through the standard auto-title + auto-categorize save flow. |
+   | **DELETE** | Confirm + remove from `clips.json`. |
+
+The clip view reuses the prompt list's `.panel` and `.pill` styles, so per-skin theming requires no extra CSS — switching skins repaints clips alongside prompts.
+
+### Why clips are separate from prompts
+
+- **Schema clarity.** Prompts always have a title and a category. Adding "untitled" prompts would force every consumer (menu builder, archive renderer, search) to handle a special case.
+- **Separate retention semantics.** Prompts are curated; clips are a paste-bucket. Mixing them blurs intent.
+- **Independent corruption recovery.** A bad clips file shouldn't take out the prompt archive.
 
 ---
 

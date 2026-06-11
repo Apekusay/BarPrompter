@@ -383,8 +383,58 @@ def t(theme_name, key, default=""):
 
 CSS_THEMES = {}
 
-# LCARS is the base theme — no override needed
-CSS_THEMES["lcars"] = ""
+# LCARS-specific overrides. The BASE stylesheet in lcars_window.py is theme-agnostic
+# structure (layout, colors, the LCARS chrome). Per-skin font sizes / spacings live
+# here, scoped to body.theme-lcars so other themes are untouched. Mirrors the pattern
+# used by CSS_THEMES["nes"], CSS_THEMES["bbs"], etc.
+CSS_THEMES["lcars"] = r"""
+body.theme-lcars .elbow-tl { font-size: 1.05rem; letter-spacing: 0.12em; }
+body.theme-lcars .elbow-bl { font-size: 0.95rem; letter-spacing: 0.10em; }
+
+body.theme-lcars .block { font-size: 0.95rem; letter-spacing: 0.10em; padding: 10px 14px; }
+body.theme-lcars .stat { font-size: 0.95rem; letter-spacing: 0.08em; padding: 12px 14px; }
+body.theme-lcars .stat-num { font-size: 2rem; }
+
+body.theme-lcars .cat-chip { font-size: 0.95rem; letter-spacing: 0.08em; padding: 8px 14px; }
+body.theme-lcars .cat-chip-count { font-size: 0.85rem; padding: 1px 8px; }
+body.theme-lcars .cat-btn { font-size: 0.9rem; letter-spacing: 0.08em; padding: 9px 14px; }
+
+body.theme-lcars .title { font-size: 2rem; letter-spacing: 0.12em; }
+body.theme-lcars .subtitle { font-size: 1rem; letter-spacing: 0.14em; }
+
+body.theme-lcars .search-row input { font-size: 1.1rem; letter-spacing: 0.06em; padding: 10px 18px; }
+body.theme-lcars #theme-select { font-size: 0.95rem; padding: 6px 12px; }
+
+body.theme-lcars .panel-head { font-size: 1.15rem; letter-spacing: 0.06em; }
+body.theme-lcars .panel-idx { font-size: 0.95rem; padding: 4px 12px; }
+body.theme-lcars .panel-cat { font-size: 0.9rem; padding: 4px 12px; }
+body.theme-lcars .panel-stardate { font-size: 0.9rem; padding: 4px 12px; }
+body.theme-lcars .panel-title { font-size: 1.25rem; letter-spacing: 0.04em; }
+body.theme-lcars .panel-head .panel-actions .pill {
+  font-size: 0.9rem; padding: 9px 14px; min-height: 34px; letter-spacing: 0.08em;
+}
+body.theme-lcars .panel-body { font-size: 1rem; line-height: 1.6; }
+body.theme-lcars .pill { font-size: 0.9rem; letter-spacing: 0.06em; padding: 9px 18px; min-height: 34px; }
+
+@keyframes lcars-seg-cycle {
+  0%, 100% { background: var(--orange); }
+  25%      { background: var(--lavender); }
+  50%      { background: var(--blue-ice); }
+  75%      { background: var(--tan); }
+}
+body.theme-lcars .bar-top .seg,
+body.theme-lcars .bar-bottom .seg {
+  animation: lcars-seg-cycle 16s ease-in-out infinite;
+}
+body.theme-lcars .bar-top .seg-a,
+body.theme-lcars .bar-bottom .seg-a { animation-delay: 0s; }
+body.theme-lcars .bar-top .seg-b,
+body.theme-lcars .bar-bottom .seg-b { animation-delay: -4s; }
+body.theme-lcars .bar-top .seg-c,
+body.theme-lcars .bar-bottom .seg-c { animation-delay: -8s; }
+body.theme-lcars .bar-top .seg-d,
+body.theme-lcars .bar-bottom .seg-d { animation-delay: -12s; }
+"""
 
 CSS_THEMES["nes"] = r"""
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;600;700&display=swap');
@@ -423,7 +473,7 @@ body.theme-nes .block, body.theme-nes .stat, body.theme-nes .bottom-spacer {
   border: 2px solid #ffa800;
   text-align: center;
   font-family: "Press Start 2P", monospace;
-  font-size: 0.55rem;
+  font-size: 1.1rem;
   padding: 8px;
   letter-spacing: 0;
 }
@@ -433,7 +483,7 @@ body.theme-nes .block.b5 { background: #00a800; color: #fff; }
 body.theme-nes .stat-num {
   font-family: "Press Start 2P", monospace;
   color: #ffa800;
-  font-size: 1.4rem;
+  font-size: 2.8rem;
 }
 body.theme-nes .cat-chip {
   border-radius: 0;
@@ -441,7 +491,7 @@ body.theme-nes .cat-chip {
   color: #0058f8;
   border: 2px solid #ffa800;
   font-family: "Press Start 2P", monospace;
-  font-size: 0.5rem;
+  font-size: 1rem;
   padding: 6px 8px;
   text-align: left;
 }
@@ -449,13 +499,13 @@ body.theme-nes .cat-chip.active { background: #ffa800; color: #000; }
 body.theme-nes .cat-chip-count {
   background: #e40000; color: #fff;
   font-family: "Press Start 2P", monospace;
-  font-size: 0.5rem;
+  font-size: 1rem;
 }
 body.theme-nes .cat-btn {
   border-radius: 0;
   background: #00a800; color: #fff;
   font-family: "Press Start 2P", monospace;
-  font-size: 0.5rem;
+  font-size: 1rem;
   border: 2px solid #007800;
   padding: 8px;
   text-align: center;

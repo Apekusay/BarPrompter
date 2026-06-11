@@ -7,7 +7,7 @@ BarPrompter ships five visual "skins" (themes) that change every user-facing sur
 - [The five built-in skins](#the-five-built-in-skins)
 - [Architecture](#architecture)
 - [Where strings come from: `THEMES`](#where-strings-come-from-themes)
-- [Where colors come from: `CSS_THEMES`](#where-colors-come-from-css_themes)
+- [Per-skin styling: `CSS_THEMES`](#per-skin-styling-css_themes)
 - [Window titles: `WINDOW_TITLES`](#window-titles-window_titles)
 - [How a theme switch flows](#how-a-theme-switch-flows)
 - [Adding a new skin](#adding-a-new-skin)
@@ -26,6 +26,8 @@ BarPrompter ships five visual "skins" (themes) that change every user-facing sur
 | `light` | Light | Modern minimal light | ○ / ◑ / ✓ |
 
 LCARS is the default and the *base* skin — every other skin is implemented as a delta on top of LCARS markup.
+
+> **Important — where the LCARS look lives.** The HTML template's inline `<style>` block (in `lcars_window.py`) is **theme-agnostic structural CSS**: layout, the LCARS chrome (elbows, side blocks, segment bars), default proportions. It is not "the LCARS theme." Every theme uses it, including LCARS. Anything that should change *only when the LCARS skin is active* (font sizes, padding, color tweaks specific to LCARS) belongs in `CSS_THEMES["lcars"]` scoped to `body.theme-lcars`, exactly like every other theme. Editing the base stylesheet to "make LCARS bigger" leaks into NES/BBS/Dark/Light unless they happen to override the same selector — don't rely on that. **Per-skin tweak → `CSS_THEMES["<skin>"]`. Cross-skin structural change → base stylesheet.**
 
 Switch from the menu bar: **Visual skin ▸ <theme name>**. The choice is persisted to `~/Library/Application Support/BarPrompter/settings.json` and restored on next launch.
 
@@ -111,11 +113,19 @@ If a key is missing for a theme, `t()` falls back to LCARS. This means **you don
 
 ---
 
-## Where colors come from: `CSS_THEMES`
+## Per-skin styling: `CSS_THEMES`
 
-`CSS_THEMES["lcars"]` is empty — LCARS is the base, and its styles live in the inline `<style>` block of `lcars_window.py`'s HTML.
+`CSS_THEMES[name]` is a string of CSS that gets **appended** after the base stylesheet (the inline `<style>` block of `lcars_window.py`'s HTML). Every rule must be scoped to `body.theme-<name>` so it only applies when that skin is active.
 
-For the other four themes, `CSS_THEMES[name]` is a string of CSS that gets **appended** after the LCARS stylesheet. Every rule should be scoped to `body.theme-<name>` so it doesn't leak when the user switches.
+**This includes `CSS_THEMES["lcars"]`.** The base stylesheet is *structural* (layout, the LCARS chrome, default proportions) — it's not "the LCARS theme." LCARS-only tweaks (font sizes, padding, color shifts that should not affect NES/BBS/Dark/Light) belong in `CSS_THEMES["lcars"]` scoped to `body.theme-lcars`, exactly like every other skin. The base only changes when the change is meant to apply *to every skin*.
+
+Rule of thumb:
+
+| Wanted change | Where it goes |
+|---|---|
+| "Make the LCARS card titles bigger." | `CSS_THEMES["lcars"]` → `body.theme-lcars .panel-title { ... }` |
+| "Move the panel-head to two rows on every skin." | Base `<style>` block in `lcars_window.py` |
+| "Bump search input padding only when BBS is active." | `CSS_THEMES["bbs"]` → `body.theme-bbs .search-row input { ... }` |
 
 The skinned surfaces are:
 
@@ -127,7 +137,7 @@ The skinned surfaces are:
 | `.cat-chip`, `.cat-chip-count`, `.cat-btn`, `.cat-btn--alt`, `.cat-btn--hotkey` | Category list items and action buttons |
 | `.header-row`, `.title`, `.subtitle` | Top header area |
 | `.search-row input` | Filter box |
-| `.panel`, `.panel-head`, `.panel-idx`, `.panel-cat`, `.panel-stardate`, `.panel-body`, `.panel-foot` | Per-prompt cards |
+| `.panel`, `.panel-head`, `.panel-idx`, `.panel-cat`, `.panel-stardate`, `.panel-body`, `.panel-foot` | Per-prompt cards (also reused by the clips view — no separate skin rules needed) |
 | `.pill`, `.pill--violet`, `.pill--blue`, `.pill--alert`, `.pill--gold` | Action buttons on cards (COPY/RENAME/EXPAND/DELETE) |
 | `.creator`, `.creator-head`, `.creator-body` | Inline "create new prompt" pane |
 | `.panel-edit` | Inline rename UI |
@@ -225,9 +235,13 @@ Adding a skin called e.g. `vaporwave` is roughly:
 
 The reference theme. Every other skin is built by overriding a subset of these styles. Defining characteristics: rounded right-angle "elbow" corners, color-banded sidebar blocks (`b1`–`b5`), Antonio/Helvetica display type, and the orange/peach/lavender palette.
 
+The top-bar and bottom-bar segments slowly cycle through the four LCARS panel colors (orange → lavender → blue-ice → tan) via a `lcars-seg-cycle` keyframe animation in `CSS_THEMES["lcars"]`. Each segment is offset by 4s so they don't all flip in unison. The animation is LCARS-only — other skins hide the bars entirely.
+
 ### NES
 
 Aggressively flat — `border-radius: 0` everywhere, blocky 4px borders, Press Start 2P pixel font for headers, blue/red/green/yellow Mario palette. The trick is mapping LCARS's 5+ accent colors onto NES's 4-color limit and accepting some collisions (red and orange merge, several violets become green).
+
+Sidebar fonts (blocks, stats, cat-chips, cat-btns) run at ~1rem in Press Start 2P — about 2× the LCARS sidebar's effective size — to keep the pixel font legible at the chunky chrome scale.
 
 ### BBS
 

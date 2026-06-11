@@ -24,18 +24,19 @@ Glyphs are theme-defined; the LCARS, NES, BBS, Dark, and Light skins each ship d
 
 ### Open clipboard in editor
 
-Opens the LCARS Library window with a **Clipboard Editor** panel pre-filled with the current clipboard contents. Four actions in the panel footer:
+Opens the LCARS Library window with a **Clipboard Editor** panel pre-filled with the current clipboard contents. Five actions in the panel footer:
 
 | Button | Effect |
 |---|---|
 | **COPY TO CLIPBOARD** | Writes the (edited) text back to the clipboard. Header flashes "COPIED" and a notification fires. |
 | **REFINE** | Sends the panel contents to the active model with the standard refine system prompt; the result replaces the textarea on return. Buttons disable while busy; header shows "REFINING…". |
-| **SAVE TO LIBRARY** | Closes the editor and hands off to the standard save flow (auto-title + auto-categorize + commit dialog). |
+| **SAVE CLIP** | Persists the textarea contents as a *clip* (a `{id, body, created_at}` snippet — no title, no category) in `clips.json`. No LLM call, no dialog. |
+| **SAVE TO LIBRARY** | Closes the editor and hands off to the standard prompt save flow (auto-title + auto-categorize + commit dialog). |
 | **CLOSE** | Dismisses the panel without changing the clipboard. |
 
 Single surface for the common loop "tweak this clipboard text → maybe refine it → maybe save it → paste it." No round-trip through native dialogs; the same WebView handles everything. If the library window isn't open yet, it opens with the editor panel pre-launched.
 
-Implementation: a sibling of the existing `creator` panel sharing the same CSS, with bridge actions `clip_write` / `clip_refine` / `clip_save`. Refine runs on a worker thread and pushes the result back via `applyRefinement`.
+Implementation: a sibling of the existing `creator` panel sharing the same CSS, with bridge actions `clip_write` / `clip_refine` / `clip_save` / `clip_save_clip`. Refine runs on a worker thread and pushes the result back via `applyRefinement`.
 
 ### Refine copied prompt
 
@@ -45,10 +46,6 @@ Reads the current clipboard, sends it to the active model with a "rewrite this r
 - If a refine is already running → notification "Transmission in progress," no second call.
 - If credentials for the active provider aren't on file → walks you through the provider's credential prompts (see [providers.md](providers.md)). Cancelling aborts the refine.
 - After a successful refine, prompts: **Save to archive?** Choosing **Commit** kicks off the auto-title + auto-categorize flow.
-
-### Refine again
-
-Same handler as **Refine copied prompt**. The label exists as a UX cue: after pasting a refined prompt, you can re-copy and click this for a second pass.
 
 ---
 
@@ -75,15 +72,34 @@ Read-only browse view of every saved prompt, grouped by category. Each category 
 
 The archive menu rebuilds on every change (save / rename / move / delete / category edit / re-sync).
 
-### Open LCARS Library…
+### Clips ▸  *(submenu)*
+
+Quick-access list of every saved clip (small text snippets — no title, no category). Items are listed newest-first as `NN ▸ <first 60 chars of body>` (single-line, ellipsized). Stored in `~/Library/Application Support/BarPrompter/clips.json`.
+
+**Clicking any item copies its body to the clipboard.** Below the items: **Manage clips…** opens the LCARS Library with the **CLIPS** view active.
+
+Clips are saved by the **SAVE CLIP** button in the Clipboard Editor (see [Open clipboard in editor](#open-clipboard-in-editor)). They never get auto-titled or auto-categorized — promote a clip to a full prompt from the Library window's clip view if you want that.
+
+### Open Library…
 
 Opens the full WebKit archive window. See [library.md § The LCARS Library window](library.md#the-lcars-library-window) for layout and the COPY / EDIT / RENAME / MOVE / DELETE actions inside.
 
 The window is a single shared instance — re-opening doesn't spawn a new window, it just brings the existing one to front and re-syncs.
 
+This entry is pinned to the very top of the menu (above the COMM divider) since it's the primary way into the app.
+
 ### Create new prompt…
 
 Opens the LCARS window and immediately fires its **New Prompt** editor modal. Type a title, body, and pick a category — saves directly without an LLM round-trip (no auto-title, no auto-categorize).
+
+The form has four buttons in the foot row:
+
+| Button | Effect |
+|---|---|
+| **COMMIT** | Validates title + body, sends `create` to the host, closes the form. |
+| **IMPROVE** | Sends the body through the same refine pipeline used for clipboard refines; the result replaces the body field. Buttons disable while busy; label shows "IMPROVING…". |
+| **CLEAR** | Empties title, category, and body fields and refocuses title. |
+| **CANCEL** | Dismisses without saving. |
 
 Equivalent to opening the library and clicking the "+ NEW PROMPT" pill, but skips a click.
 
@@ -172,7 +188,7 @@ The mechanism: BarPrompter watches `~/Library/Application Support/BarPrompter/tr
 |---|---|
 | `refine` | Same as **Refine copied prompt** |
 | `save` | Same as **Commit clipboard to archive** |
-| `open-library` | Same as **Open LCARS Library…** |
+| `open-library` | Same as **Open Library…** |
 | `create-prompt` | Same as **Create new prompt…** |
 
 Test from terminal: `touch ~/Library/Application\ Support/BarPrompter/triggers/open-library`.
@@ -203,10 +219,11 @@ For anyone reading the source, here's where each menu item's logic lives in `pro
 |---|---|---|
 | Open clipboard in editor | `edit_clipboard` | Synchronous `rumps.Window`; no model call |
 | Refine copied prompt | `refine_prompt` → `_run` | Threaded; sets busy/ok glyph |
-| Refine again | `refine_prompt` | Same handler |
 | Commit clipboard to archive | `save_clipboard` → `_save_favorite_async` | Threaded title/category |
 | Prompt Archive ▸ \<item\> | `_make_copy_callback` | Closure per item |
-| Open LCARS Library… | `open_library` → `LCARSWindow.show` | Reuses existing window |
+| Clips ▸ \<item\> | `_make_clip_copy_callback` | Closure per clip; copies body to clipboard |
+| Clips ▸ Manage clips… | `manage_clips` | Opens Library with `open_clips=True` |
+| Open Library… | `open_library` → `LCARSWindow.show` | Reuses existing window |
 | Create new prompt… | `create_prompt` | Opens LCARS with `auto_create=True` |
 | New category… | `new_category` | Single dialog |
 | Manage categories… | `manage_categories` → `_apply_category_command` | Parses `+ / r / d` mini-language |

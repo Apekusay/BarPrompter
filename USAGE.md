@@ -151,15 +151,28 @@ If `favorites.json` ever becomes malformed, BarPrompter renames it to `favorites
 
 ## LCARS Library window
 
-**Open LCARS Library…** opens a full-color WebKit window styled after the Star Trek: TNG LCARS bridge interface — orange elbow, color-banded sidebar, panel cards. Each panel has:
+**Open Library…** opens a full-color WebKit window styled after the Star Trek: TNG LCARS bridge interface — orange elbow, color-banded sidebar, panel cards. Each panel has:
 
 - **COPY** — push the body to clipboard
+- **EDIT** — edit body in place
 - **RENAME** — edit title in place
-- **EXPAND** — full body view (for prompts longer than the card)
+- **MOVE** — change the prompt's category
 - **DELETE** — remove from archive
 - **Filter box** — live substring filter across titles and bodies
 
 The window also re-renders when you change theme — every theme has its own LCARS-style variant.
+
+---
+
+## Clips
+
+A **clip** is a text snippet with no title and no category — saved in `clips.json` next to `favorites.json`. Use clips for "I just want to stash this somewhere" without going through the prompt save flow.
+
+- **Save**: open the Clipboard Editor, type or paste text, click **SAVE CLIP**.
+- **Browse**: **Menu bar → Clips ▸** (click an item to copy), or the **CLIPS** button in the Library sidebar.
+- **Edit / Promote / Delete**: from the Library's clips view. **PROMOTE** runs the auto-title + auto-categorize flow and turns the clip into a full prompt.
+
+See [docs/library.md](docs/library.md#clips--frictionless-snippets) for the data model.
 
 ---
 
