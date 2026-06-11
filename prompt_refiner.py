@@ -52,9 +52,41 @@ CATEGORY_PROMPT_TEMPLATE = (
 
 DEFAULT_CATEGORY = "General"
 
-# Seed refiner — the original single hard-coded behavior, used to populate
-# refiners.json on first run (and as a last-resort reseed if the list empties).
+# Seed refiners — shipped defaults written to refiners.json on first run (and
+# when a corrupt file is quarantined). SEED_REFINER_ROLE/SYSTEM_PROMPT remain the
+# minimal single-refiner fallback used by _normalize_refiners if the user deletes
+# every refiner in the UI. The first entry here is the default.
 SEED_REFINER_ROLE = "General Refiner"
+
+SEED_REFINERS = [
+    (SEED_REFINER_ROLE, SYSTEM_PROMPT),
+    (
+        "Documentation",
+        "You are a senior technical writer. The user gives you a rough prompt. "
+        "Rewrite it into a clear, specific prompt for producing technical documentation. "
+        "The refined prompt should ask for: a concise overview/purpose, prerequisites or "
+        "assumptions, step-by-step usage or setup, a complete parameters/API/config reference, "
+        "at least one worked example, and notes on edge cases, errors, and limitations. "
+        "Tell the model to use plain language, define jargon on first use, prefer short "
+        "sections with descriptive headings, and format code, commands, and file paths in "
+        "fenced or inline code. Preserve any concrete names, versions, and constraints from the "
+        "original. Reply with ONLY the refined prompt — no explanation, no intro, no quotes.",
+    ),
+    (
+        "PRD/ERD",
+        "You are a senior product manager and data architect. The user gives you a rough prompt. "
+        "Rewrite it into a clear, specific prompt for producing a Product Requirements Document "
+        "(PRD) and/or an Entity-Relationship Diagram (ERD). For the PRD, the refined prompt should "
+        "ask for: problem statement and goals, target users and personas, scope (in and out), "
+        "functional and non-functional requirements, user stories with acceptance criteria, "
+        "success metrics, dependencies, and open questions. For the ERD, ask for: the core "
+        "entities, each entity's key attributes and types, primary and foreign keys, and the "
+        "relationships and cardinality between entities (1:1, 1:N, M:N) — expressed as a Mermaid "
+        "erDiagram when a diagram is appropriate. Tell the model to state assumptions explicitly "
+        "and preserve any concrete names, fields, and constraints from the original. "
+        "Reply with ONLY the refined prompt — no explanation, no intro, no quotes.",
+    ),
+]
 
 FAVORITES_DIR = Path.home() / "Library" / "Application Support" / "BarPrompter"
 FAVORITES_PATH = FAVORITES_DIR / "favorites.json"
@@ -261,7 +293,8 @@ def save_clips(items):
 
 
 def _seed_refiner():
-    """Build the default seed refiner from the original hard-coded SYSTEM_PROMPT."""
+    """Minimal single-refiner fallback (the original SYSTEM_PROMPT). Used by
+    _normalize_refiners when the user has deleted every refiner in the UI."""
     now = datetime.now(timezone.utc).isoformat()
     return {
         "id": uuid.uuid4().hex,
@@ -271,6 +304,23 @@ def _seed_refiner():
         "created_at": now,
         "updated_at": now,
     }
+
+
+def _seed_refiners():
+    """Build the full shipped seed set (General + Documentation + PRD/ERD) for a
+    first run / corrupt-file reseed. First entry is the default."""
+    now = datetime.now(timezone.utc).isoformat()
+    return [
+        {
+            "id": uuid.uuid4().hex,
+            "role": role,
+            "body": body,
+            "default": (i == 0),
+            "created_at": now,
+            "updated_at": now,
+        }
+        for i, (role, body) in enumerate(SEED_REFINERS)
+    ]
 
 
 def _normalize_refiners(items):
@@ -292,7 +342,7 @@ def _normalize_refiners(items):
 
 def load_refiners():
     if not REFINERS_PATH.exists():
-        return [_seed_refiner()]
+        return _seed_refiners()
     try:
         data = json.loads(REFINERS_PATH.read_text())
         items = data.get("refiners", [])
@@ -305,7 +355,7 @@ def load_refiners():
         except OSError:
             pass
         rumps.notification(_fault_title(), "Corrupted refiners quarantined", str(e))
-        return [_seed_refiner()]
+        return _seed_refiners()
 
 
 def save_refiners(items):
