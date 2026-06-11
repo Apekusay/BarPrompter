@@ -216,6 +216,26 @@ body {
 .cat-btn--hotkey { background: var(--blue-ice); }
 .cat-btn--hotkey:hover { background: var(--white); }
 .cat-btn--clips { min-height: 64px; }
+.cat-btn--refiners { background: var(--peach); }
+.cat-btn--refiners:hover { background: var(--gold); }
+.cat-btn--active { background: var(--gold); }
+
+/* ── REFINERS VIEW ── */
+.refiners-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+.refiner-default-badge {
+  background: var(--gold);
+  color: var(--black);
+  font-weight: 700;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 8px;
+  margin-left: 8px;
+}
 
 /* ── HOTKEY MODAL ── */
 .modal-backdrop {
@@ -973,6 +993,7 @@ body {
         <span class="stat-col"><span class="stat-num" id="count-clips">0</span><br>CLIPS</span>
       </div>
       <button class="cat-btn cat-btn--clips" id="clips-btn" onclick="openClipsView()">✂ CLIPS <span class="cat-chip-count" id="clips-count">00</span></button>
+      <button class="cat-btn cat-btn--refiners" id="refiners-btn" onclick="openRefinersView()">⌬ REFINERS <span class="cat-chip-count" id="refiners-count">00</span></button>
       <div class="block b3" style="cursor:pointer" onclick="setCat('__all__')">ALL PROMPTS ▸</div>
       <div id="cat-list" class="cat-list"></div>
       <div class="cat-actions">
@@ -1107,6 +1128,24 @@ body {
         </div>
       </div>
 
+      <div class="creator refiner-builder" id="refiner-builder">
+        <div class="creator-head">
+          <span id="refiner-builder-head">NEW REFINER</span>
+          <span class="creator-sd">PERSONA</span>
+        </div>
+        <div class="creator-body">
+          <label>ROLE (shown as the menu name)</label>
+          <input id="refiner-role" type="text" placeholder="e.g. Concise Rewriter" />
+          <label>BODY (the system prompt sent to the model)</label>
+          <textarea id="refiner-body" placeholder="You are a ruthless copy editor. Rewrite the prompt to be concise. Reply with ONLY the rewrite…"></textarea>
+          <div class="creator-foot">
+            <button class="pill" id="refiner-commit" onclick="commitRefiner()">COMMIT</button>
+            <button class="pill pill--violet" id="refiner-clear" onclick="clearRefiner()">CLEAR</button>
+            <button class="pill pill--alert" id="refiner-cancel" onclick="cancelRefiner()">CANCEL</button>
+          </div>
+        </div>
+      </div>
+
       <div class="list" id="list"></div>
     </main>
   </div>
@@ -1183,6 +1222,7 @@ body {
 </div>
 
 <script>
+let REFINERS = [];
 let FAVORITES = [];
 let CATEGORIES = [];
 let CLIPS = [];
@@ -1255,9 +1295,14 @@ function render() {
   renderCategories();
   const clipsCount = document.getElementById("clips-count");
   if (clipsCount) clipsCount.textContent = String(CLIPS.length).padStart(2, "0");
+  const refinersCount = document.getElementById("refiners-count");
+  if (refinersCount) refinersCount.textContent = String(REFINERS.length).padStart(2, "0");
   const clipsBtn = document.getElementById("clips-btn");
   if (clipsBtn) clipsBtn.classList.toggle("cat-btn--active", ACTIVE_CAT === "__clips__");
+  const refinersBtn = document.getElementById("refiners-btn");
+  if (refinersBtn) refinersBtn.classList.toggle("cat-btn--active", ACTIVE_CAT === "__refiners__");
   if (ACTIVE_CAT === "__clips__") { renderClips(); return; }
+  if (ACTIVE_CAT === "__refiners__") { renderRefiners(); return; }
   const list = document.getElementById("list");
   let pool = FAVORITES.slice();
   if (ACTIVE_CAT !== "__all__") {
@@ -1423,9 +1468,115 @@ function clipCommitEdit(id) {
   if (p) p.classList.remove("editing");
 }
 
+// ── REFINERS ──
+window.openRefinersView = function() {
+  ACTIVE_CAT = "__refiners__";
+  setSection("list");
+  render();
+}
+
+function renderRefiners() {
+  const list = document.getElementById("list");
+  let pool = REFINERS.slice();
+  pool.sort((a, b) => {
+    if (!!b.default !== !!a.default) return b.default ? 1 : -1;
+    return (a.role || "").toLowerCase().localeCompare((b.role || "").toLowerCase());
+  });
+  const f = FILTER.toLowerCase();
+  const filtered = !f ? pool : pool.filter(x =>
+    (x.role || "").toLowerCase().includes(f) ||
+    (x.body || "").toLowerCase().includes(f)
+  );
+  const header = `<div class="refiners-bar">
+      <button class="pill pill--gold" onclick="startRefiner()">＋ NEW REFINER</button>
+    </div>`;
+  if (!filtered.length) {
+    list.innerHTML = header + '<div class="empty">' +
+      (REFINERS.length ? "NO MATCHING REFINERS" : "NO REFINERS — CREATE ONE TO BEGIN") +
+      "</div>";
+    return;
+  }
+  list.innerHTML = header + filtered.map((r, i) => {
+    const idx = String(i + 1).padStart(2, "0");
+    const role = escapeHtml(r.role || "(untitled)");
+    const body = escapeHtml(r.body || "");
+    const isDefault = !!r.default;
+    const badge = isDefault ? '<span class="refiner-default-badge">✓ DEFAULT</span>' : "";
+    const setDefaultBtn = isDefault ? "" :
+      `<button class="pill pill--blue" onclick="refinerSetDefault('${r.id}')">SET DEFAULT</button>`;
+    return `
+      <div class="panel panel--refiner" data-refiner-id="${r.id}">
+        <div class="panel-head" onclick="toggleRefiner('${r.id}')">
+          <div class="panel-row panel-row--meta">
+            <span class="panel-idx">${idx}</span>
+            <span class="panel-cat">REFINER</span>
+            <span class="panel-title">${role}</span>
+            ${badge}
+            <span class="expand-chevron">▸</span>
+          </div>
+          <div class="panel-row panel-row--actions" onclick="event.stopPropagation()">
+            <span class="panel-actions">
+              <button class="pill pill--gold" onclick="startRefiner('${r.id}')">EDIT</button>
+              ${setDefaultBtn}
+              <button class="pill pill--alert" onclick="refinerDelete('${r.id}')">DELETE</button>
+            </span>
+          </div>
+        </div>
+        <div class="panel-body">${body}</div>
+      </div>`;
+  }).join("");
+}
+
+function toggleRefiner(id) {
+  const p = document.querySelector(`.panel[data-refiner-id="${id}"]`);
+  if (p) p.classList.toggle("expanded");
+}
+
+function refinerDelete(id) {
+  const r = REFINERS.find(x => x.id === id);
+  if (REFINERS.length <= 1) { alert("Can't delete the last refiner."); return; }
+  if (!confirm("Delete refiner \"" + ((r && r.role) || "") + "\"?")) return;
+  send("refiner_delete", {id});
+}
+
+function refinerSetDefault(id) {
+  send("refiner_set_default", {id});
+}
+
+window.startRefiner = function(id) {
+  setSection("refiner-builder");
+  const existing = id ? REFINERS.find(x => x.id === id) : null;
+  document.getElementById("refiner-builder").dataset.editId = existing ? existing.id : "";
+  document.getElementById("refiner-builder-head").textContent = existing ? "EDIT REFINER" : "NEW REFINER";
+  document.getElementById("refiner-role").value = existing ? (existing.role || "") : "";
+  document.getElementById("refiner-body").value = existing ? (existing.body || "") : "";
+  document.getElementById("refiner-role").focus();
+  document.getElementById("refiner-builder").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+function cancelRefiner() {
+  openRefinersView();
+}
+
+function clearRefiner() {
+  document.getElementById("refiner-role").value = "";
+  document.getElementById("refiner-body").value = "";
+  document.getElementById("refiner-role").focus();
+}
+
+function commitRefiner() {
+  const id = document.getElementById("refiner-builder").dataset.editId || "";
+  const role = document.getElementById("refiner-role").value.trim();
+  const body = document.getElementById("refiner-body").value;
+  if (!role) { alert("Role cannot be empty."); return; }
+  if (!body.trim()) { alert("Body cannot be empty."); return; }
+  send("refiner_save", {id, role, body});
+  openRefinersView();
+}
+
 // Mutually-exclusive sections: only one of creator/clip-editor/cat-manager/list visible at a time.
 function setSection(name) {
-  ["creator", "clip-editor", "cat-manager", "hotkey-manager"].forEach(id => {
+  ["creator", "clip-editor", "cat-manager", "hotkey-manager", "refiner-builder"].forEach(id => {
     const el = document.getElementById(id);
     if (el && id !== name) el.classList.remove("open");
   });
@@ -2073,6 +2224,7 @@ window.consoleLoad = function(payload) {
     FAVORITES = payload.favorites || [];
     CATEGORIES = payload.categories || [];
     CLIPS = payload.clips || [];
+    REFINERS = payload.refiners || [];
     HOTKEYS = payload.hotkeys || {};
     if (typeof payload.hotkeys_enabled === "boolean") HOTKEYS_ENABLED = payload.hotkeys_enabled;
     if (Array.isArray(payload.menu_targets)) MENU_TARGETS = payload.menu_targets;
@@ -2142,9 +2294,10 @@ class ConsoleWindow:
         self._fire_clip_on_ready = None  # str or None
         self._fire_clips_on_ready = False
         self._fire_hotkeys_on_ready = False
+        self._fire_refiners_on_ready = False
         self._initial_theme = initial_theme
 
-    def show(self, payload, auto_create=False, create_text=None, auto_edit_clip=False, clip_text=None, open_clips=False, open_hotkeys=False):
+    def show(self, payload, auto_create=False, create_text=None, auto_edit_clip=False, clip_text=None, open_clips=False, open_hotkeys=False, open_refiners=False):
         first_build = self._window is None
         if first_build:
             self._build()
@@ -2174,6 +2327,11 @@ class ConsoleWindow:
                 self._fire_hotkeys_on_ready = True
             else:
                 self._fire("if (window.openHotkeyManager) window.openHotkeyManager();")
+        if open_refiners:
+            if first_build:
+                self._fire_refiners_on_ready = True
+            else:
+                self._fire("if (window.openRefinersView) window.openRefinersView();")
 
     def open_clipboard_editor(self, text):
         self._fire(f"if (window.startClipboardEditor) window.startClipboardEditor({json.dumps(text)});")

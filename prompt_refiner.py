@@ -52,6 +52,10 @@ CATEGORY_PROMPT_TEMPLATE = (
 
 DEFAULT_CATEGORY = "General"
 
+# Seed refiner — the original single hard-coded behavior, used to populate
+# refiners.json on first run (and as a last-resort reseed if the list empties).
+SEED_REFINER_ROLE = "General Refiner"
+
 FAVORITES_DIR = Path.home() / "Library" / "Application Support" / "BarPrompter"
 FAVORITES_PATH = FAVORITES_DIR / "favorites.json"
 FAVORITES_CORRUPT_PATH = FAVORITES_DIR / "favorites.corrupt.json"
@@ -59,6 +63,8 @@ CLIPS_PATH = FAVORITES_DIR / "clips.json"
 CLIPS_CORRUPT_PATH = FAVORITES_DIR / "clips.corrupt.json"
 HOTKEYS_PATH = FAVORITES_DIR / "hotkeys.json"
 HOTKEYS_CORRUPT_PATH = FAVORITES_DIR / "hotkeys.corrupt.json"
+REFINERS_PATH = FAVORITES_DIR / "refiners.json"
+REFINERS_CORRUPT_PATH = FAVORITES_DIR / "refiners.corrupt.json"
 SETTINGS_PATH = FAVORITES_DIR / "settings.json"
 TRIGGERS_DIR = FAVORITES_DIR / "triggers"
 TRIGGER_POLL_SEC = 0.5
@@ -113,6 +119,7 @@ LBL_NEW_CATEGORY = "New category…"
 LBL_MANAGE_CATEGORIES = "Manage categories…"
 LBL_EDIT_ARCHIVE = "Edit archive (TextEdit)…"
 LBL_RELOAD_ARCHIVE = "Re-sync archive"
+LBL_MANAGE_REFINERS = "Manage refiners…"
 LBL_HOTKEYS = "Hotkey Manager…"
 LBL_HOTKEYS_ON = "Hotkeys: ON"
 LBL_HOTKEYS_OFF = "Hotkeys: OFF"
@@ -251,6 +258,59 @@ def load_clips():
 def save_clips(items):
     FAVORITES_DIR.mkdir(parents=True, exist_ok=True)
     CLIPS_PATH.write_text(json.dumps({"clips": items}, indent=2))
+
+
+def _seed_refiner():
+    """Build the default seed refiner from the original hard-coded SYSTEM_PROMPT."""
+    now = datetime.now(timezone.utc).isoformat()
+    return {
+        "id": uuid.uuid4().hex,
+        "role": SEED_REFINER_ROLE,
+        "body": SYSTEM_PROMPT,
+        "default": True,
+        "created_at": now,
+        "updated_at": now,
+    }
+
+
+def _normalize_refiners(items):
+    """Guarantee a non-empty list with exactly one default. If none flagged
+    (or several), the first item wins. Drops entries with an empty role."""
+    items = [x for x in items if isinstance(x, dict) and (x.get("role") or "").strip()]
+    if not items:
+        return [_seed_refiner()]
+    default_seen = False
+    for x in items:
+        if x.get("default") and not default_seen:
+            default_seen = True
+        else:
+            x["default"] = False
+    if not default_seen:
+        items[0]["default"] = True
+    return items
+
+
+def load_refiners():
+    if not REFINERS_PATH.exists():
+        return [_seed_refiner()]
+    try:
+        data = json.loads(REFINERS_PATH.read_text())
+        items = data.get("refiners", [])
+        if not isinstance(items, list):
+            raise ValueError("refiners is not a list")
+        return _normalize_refiners(items)
+    except Exception as e:
+        try:
+            REFINERS_PATH.rename(REFINERS_CORRUPT_PATH)
+        except OSError:
+            pass
+        rumps.notification(_fault_title(), "Corrupted refiners quarantined", str(e))
+        return [_seed_refiner()]
+
+
+def save_refiners(items):
+    FAVORITES_DIR.mkdir(parents=True, exist_ok=True)
+    REFINERS_PATH.write_text(json.dumps({"refiners": items}, indent=2))
 
 
 def load_hotkeys():
@@ -399,12 +459,15 @@ class App(rumps.App):
         self._quick_save_menu = rumps.MenuItem(LBL_QUICK_SAVE)
         self._quick_save_menu.add(self._quick_save_prompt_item)
         self._quick_save_menu.add(self._quick_save_clip_item)
+        # Refine ▸ submenu — one leaf per refiner (rebuilt by _rebuild_refine_menu).
+        self._refine_menu = rumps.MenuItem(LBL_REFINE)
+        self._refine_menu.add(rumps.MenuItem("(syncing…)"))
         self.menu = [
             rumps.MenuItem(LBL_OPEN_LIBRARY, callback=self.open_library),
             None,
             self._div_comm,
             self._open_as_menu,
-            rumps.MenuItem(LBL_REFINE, callback=self.refine_prompt),
+            self._refine_menu,
             self._quick_save_menu,
             None,
             self._div_archive,
@@ -417,6 +480,7 @@ class App(rumps.App):
             rumps.MenuItem(LBL_RELOAD_ARCHIVE, callback=self.reload_favorites),
             None,
             self._div_system,
+            rumps.MenuItem(LBL_MANAGE_REFINERS, callback=self.manage_refiners),
             self._theme_menu,
             self._model_menu,
             rumps.MenuItem(LBL_HOTKEYS, callback=self.show_hotkeys),
@@ -433,9 +497,11 @@ class App(rumps.App):
         self._client_provider = None
         self._favorites, self._categories = load_favorites()
         self._clips = load_clips()
+        self._refiners = load_refiners()
         self._console = ConsoleWindow(on_message=self._handle_console_message, initial_theme=self._theme)
         self._rebuild_archive_menu()
         self._rebuild_clips_menu()
+        self._rebuild_refine_menu()
         self._register_menu_label_items()
         self._hotkey_mgr = HotkeyManager(on_fire=self._on_hotkey_fire)
         self._apply_all_hotkeys()
@@ -695,6 +761,7 @@ class App(rumps.App):
             "favorites": self._favorites,
             "categories": self._categories,
             "clips": self._clips,
+            "refiners": self._refiners,
             "theme": self._theme,
             "hotkeys": self._hotkey_bindings,
             "hotkeys_enabled": self._hotkeys_enabled,
@@ -716,6 +783,19 @@ class App(rumps.App):
         if hasattr(self, "_hotkey_mgr"):
             self._apply_all_hotkeys()
             self._refresh_menu_labels()
+        self._console.reload(self._library_payload())
+
+    def _default_refiner(self):
+        for r in self._refiners:
+            if r.get("default"):
+                return r
+        # Should not happen (load/save normalize), but never return None.
+        return self._refiners[0]
+
+    def _persist_refiners(self):
+        self._refiners = _normalize_refiners(self._refiners)
+        save_refiners(self._refiners)
+        self._rebuild_refine_menu()
         self._console.reload(self._library_payload())
 
     def _set_status(self, status_kind, reset=True):
@@ -752,10 +832,11 @@ class App(rumps.App):
             return False
         return True
 
-    def refine(self, text):
+    def refine(self, text, refiner=None):
+        system = (refiner or self._default_refiner()).get("body") or SYSTEM_PROMPT
         return call_chat(
             self._provider, self._client, self._model,
-            system=SYSTEM_PROMPT,
+            system=system,
             user=text,
             max_tokens=1024,
         )
@@ -832,6 +913,42 @@ class App(rumps.App):
         self._clips_menu.add(None)
         self._clips_menu.add(rumps.MenuItem(LBL_MANAGE_CLIPS, callback=self.manage_clips))
 
+    def _rebuild_refine_menu(self):
+        """One leaf per refiner. The default is marked with a ✓. Clicking a leaf
+        refines the clipboard with that refiner (silent — paste with ⌘V)."""
+        self._refine_menu.clear()
+        refiners_sorted = sorted(
+            self._refiners,
+            key=lambda x: (not x.get("default"), (x.get("role") or "").lower()),
+        )
+        if not refiners_sorted:
+            self._refine_menu.add(_disabled_divider("(no refiners)"))
+        else:
+            for r in refiners_sorted:
+                role = r.get("role") or "(untitled)"
+                label = f"✓ {role}" if r.get("default") else f"   {role}"
+                if len(label) > MENU_TITLE_MAX:
+                    label = label[: MENU_TITLE_MAX - 1] + "…"
+                self._refine_menu.add(
+                    rumps.MenuItem(label, callback=self._make_refine_callback(r)))
+        self._refine_menu.add(None)
+        self._refine_menu.add(rumps.MenuItem(LBL_MANAGE_REFINERS, callback=self.manage_refiners))
+
+    def _make_refine_callback(self, refiner):
+        def _refine(_):
+            if self._busy:
+                rumps.notification(
+                    self.t("notif_busy"),
+                    "Transmission in progress",
+                    self.t("msg_busy"),
+                )
+                return
+            if not self._ensure_client():
+                return
+            threading.Thread(
+                target=lambda: self._run(refiner=refiner), daemon=True).start()
+        return _refine
+
     def _make_clip_copy_callback(self, clip):
         def _copy(_):
             pyperclip.copy(clip.get("body", ""))
@@ -845,6 +962,9 @@ class App(rumps.App):
 
     def manage_clips(self, _):
         self._console.show(self._library_payload(), open_clips=True)
+
+    def manage_refiners(self, _):
+        self._console.show(self._library_payload(), open_refiners=True)
 
     def _save_favorite_async(self, body, auto=False):
         """Title + categorize + store a prompt on a worker thread.
@@ -1128,6 +1248,9 @@ class App(rumps.App):
             if getattr(self._console, "_fire_hotkeys_on_ready", False):
                 self._console._fire_hotkeys_on_ready = False
                 self._console._fire("if (window.openHotkeyManager) window.openHotkeyManager();")
+            if getattr(self._console, "_fire_refiners_on_ready", False):
+                self._console._fire_refiners_on_ready = False
+                self._console._fire("if (window.openRefinersView) window.openRefinersView();")
             return
         if action == "theme_changed":
             new_theme = msg.get("theme")
@@ -1341,6 +1464,43 @@ class App(rumps.App):
                     x["category"] = new
             self._persist()
             return
+        if action == "refiner_save":
+            rid = (msg.get("id") or "").strip()
+            role = (msg.get("role") or "").strip()
+            body = (msg.get("body") or "").strip()
+            if not role or not body:
+                return
+            now = datetime.now(timezone.utc).isoformat()
+            existing = next((r for r in self._refiners if r.get("id") == rid), None) if rid else None
+            if existing:
+                existing["role"] = role
+                existing["body"] = body
+                existing["updated_at"] = now
+            else:
+                self._refiners.append({
+                    "id": uuid.uuid4().hex,
+                    "role": role,
+                    "body": body,
+                    "default": not self._refiners,
+                    "created_at": now,
+                    "updated_at": now,
+                })
+            self._persist_refiners()
+            return
+        if action == "refiner_delete":
+            rid = (msg.get("id") or "").strip()
+            self._refiners = [r for r in self._refiners if r.get("id") != rid]
+            # _normalize_refiners (in _persist) reseeds if empty and re-elects a
+            # default if the deleted refiner held the flag.
+            self._persist_refiners()
+            return
+        if action == "refiner_set_default":
+            rid = (msg.get("id") or "").strip()
+            if any(r.get("id") == rid for r in self._refiners):
+                for r in self._refiners:
+                    r["default"] = (r.get("id") == rid)
+                self._persist_refiners()
+            return
         if action == "hotkey_set":
             aid = msg.get("action_id") or ""
             mods = msg.get("mods") or []
@@ -1423,7 +1583,7 @@ class App(rumps.App):
     def reset_credentials(self, _):
         self._reset_provider_credentials(self._provider)
 
-    def _run(self):
+    def _run(self, refiner=None):
         self._busy = True
         refined = None
         try:
@@ -1437,7 +1597,7 @@ class App(rumps.App):
                 )
                 return
             self._set_status("busy", reset=False)
-            refined = self.refine(text)
+            refined = self.refine(text, refiner=refiner)
             pyperclip.copy(refined)
             self._set_status("ok")
         except Exception as e:
