@@ -1,6 +1,9 @@
 """
-LCARS Library window — a real Cocoa NSWindow + WKWebView that renders
-the prompt archive as an LCARS panel.
+Console window — a real Cocoa NSWindow + WKWebView that renders the prompt
+archive. The window itself is skin-agnostic; its default look is the LCARS
+skin, and any of the five skins can repaint it via a body class swap.
+(Module/symbol names still carry the historical `lcars` prefix — a rename
+is tracked separately.)
 
 Bridge:
   JS → Python:  window.webkit.messageHandlers.lcars.postMessage({action, id})
@@ -1125,7 +1128,7 @@ body {
           <li>Click <strong>+</strong> to create a new shortcut.</li>
           <li>Search for <strong>"Run Shell Script"</strong> and drag it into the canvas.</li>
           <li>Paste one of the trigger commands below into the shell script box.</li>
-          <li>Name the shortcut (e.g. "Open LCARS Library").</li>
+          <li>Name the shortcut (e.g. "Open BarPrompter Console").</li>
           <li>Click the <strong>(i)</strong> info icon at the top of the editor → check <strong>"Use as Quick Action"</strong>.</li>
           <li>Open <strong>System Settings → Keyboard → Keyboard Shortcuts → Services → General</strong>, find your shortcut, click "none", and press your hotkey (e.g. <kbd>⌃</kbd>+<kbd>⌥</kbd>+<kbd>⌘</kbd>+<kbd>L</kbd>).</li>
         </ol>
@@ -1137,7 +1140,7 @@ body {
           <pre id="cmd-open">touch "$HOME/Library/Application Support/BarPrompter/triggers/open-library"</pre>
           <button class="copy-mini" onclick="copyCmd('cmd-open', this)">COPY</button>
         </div>
-        <p style="margin-top:-8px;color:var(--blue-ice);font-size:0.8rem;">↑ Open the LCARS Library window</p>
+        <p style="margin-top:-8px;color:var(--blue-ice);font-size:0.8rem;">↑ Open the Console window</p>
 
         <div class="copy-row">
           <pre id="cmd-refine">touch "$HOME/Library/Application Support/BarPrompter/triggers/refine"</pre>

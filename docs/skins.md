@@ -1,6 +1,6 @@
 # BarPrompter — Skin System
 
-BarPrompter ships five visual "skins" (themes) that change every user-facing surface — menu bar glyphs, every menu label and dialog string, and the full LCARS Library WebView. This doc explains how a skin is structured, how to switch one, and how to add your own.
+BarPrompter ships five visual "skins" (themes) that change every user-facing surface — menu bar glyphs, every menu label and dialog string, and the full Console WebView. This doc explains how a skin is structured, how to switch one, and how to add your own.
 
 ## Contents
 
@@ -25,9 +25,9 @@ BarPrompter ships five visual "skins" (themes) that change every user-facing sur
 | `dark` | Dark | Modern minimal dark | ● / ◐ / ✓ |
 | `light` | Light | Modern minimal light | ○ / ◑ / ✓ |
 
-LCARS is the default and the *base* skin — every other skin is implemented as a delta on top of LCARS markup.
+LCARS is the default skin, and its look is the *base* — every other skin is implemented as a delta on top of the base markup (which defaults to the LCARS chrome).
 
-> **Important — where the LCARS look lives.** The HTML template's inline `<style>` block (in `lcars_window.py`) is **theme-agnostic structural CSS**: layout, the LCARS chrome (elbows, side blocks, segment bars), default proportions. It is not "the LCARS theme." Every theme uses it, including LCARS. Anything that should change *only when the LCARS skin is active* (font sizes, padding, color tweaks specific to LCARS) belongs in `CSS_THEMES["lcars"]` scoped to `body.theme-lcars`, exactly like every other theme. Editing the base stylesheet to "make LCARS bigger" leaks into NES/BBS/Dark/Light unless they happen to override the same selector — don't rely on that. **Per-skin tweak → `CSS_THEMES["<skin>"]`. Cross-skin structural change → base stylesheet.**
+> **Important — where the LCARS look lives.** The HTML template's inline `<style>` block (in `lcars_window.py`) is **theme-agnostic structural CSS**: layout, the default chrome (elbows, side blocks, segment bars — which read as LCARS until a skin overrides them), default proportions. It is not "the LCARS theme." Every theme uses it, including LCARS. Anything that should change *only when the LCARS skin is active* (font sizes, padding, color tweaks specific to LCARS) belongs in `CSS_THEMES["lcars"]` scoped to `body.theme-lcars`, exactly like every other theme. Editing the base stylesheet to "make LCARS bigger" leaks into NES/BBS/Dark/Light unless they happen to override the same selector — don't rely on that. **Per-skin tweak → `CSS_THEMES["<skin>"]`. Cross-skin structural change → base stylesheet.**
 
 Switch from the menu bar: **Visual skin ▸ <theme name>**. The choice is persisted to `~/Library/Application Support/BarPrompter/settings.json` and restored on next launch.
 
@@ -40,8 +40,8 @@ A skin in BarPrompter is **three coupled tables** in `themes.py`:
 ```
 themes.py
 ├─ THEMES          — every user-facing string, per theme
-├─ CSS_THEMES      — additional CSS appended to the LCARS stylesheet
-└─ WINDOW_TITLES   — NSWindow titles for the LCARS Library window
+├─ CSS_THEMES      — additional CSS appended to the base stylesheet
+└─ WINDOW_TITLES   — NSWindow titles for the Console window
 ```
 
 Plus two helper APIs:
@@ -49,10 +49,10 @@ Plus two helper APIs:
 - `t(theme_name, key, default="")` — string lookup with fallback to LCARS, then `default`. Used everywhere in `prompt_refiner.py` as `self.t("notif_complete")` etc.
 - `THEME_ORDER` / `DEFAULT_THEME` — controls menu order and the boot-time fallback.
 
-The Library window always renders the **same LCARS HTML markup**. The body element receives a `class="theme-<name>"` (set in `lcars_window.py` at line 1324), and the per-theme CSS uses that class as a scope to override colors, fonts, borders, and ornaments.
+The Console always renders the **same base HTML markup**. The body element receives a `class="theme-<name>"` (set in `lcars_window.py` at line 1324), and the per-theme CSS uses that class as a scope to override colors, fonts, borders, and ornaments.
 
 ```html
-<body class="theme-bbs">  <!-- LCARS markup, BBS visuals -->
+<body class="theme-bbs">  <!-- shared base markup, BBS visuals -->
 ```
 
 This separation matters: **strings are per-theme, structure is shared**. If LCARS adds a new menu label or notification, you don't have to add new HTML for the BBS skin — only an entry in the `THEMES["bbs"]` dict and (if it's a visual element) a CSS rule.
@@ -117,7 +117,7 @@ If a key is missing for a theme, `t()` falls back to LCARS. This means **you don
 
 `CSS_THEMES[name]` is a string of CSS that gets **appended** after the base stylesheet (the inline `<style>` block of `lcars_window.py`'s HTML). Every rule must be scoped to `body.theme-<name>` so it only applies when that skin is active.
 
-**This includes `CSS_THEMES["lcars"]`.** The base stylesheet is *structural* (layout, the LCARS chrome, default proportions) — it's not "the LCARS theme." LCARS-only tweaks (font sizes, padding, color shifts that should not affect NES/BBS/Dark/Light) belong in `CSS_THEMES["lcars"]` scoped to `body.theme-lcars`, exactly like every other skin. The base only changes when the change is meant to apply *to every skin*.
+**This includes `CSS_THEMES["lcars"]`.** The base stylesheet is *structural* (layout, the default chrome, proportions) — it's not "the LCARS theme," even though its defaults read as LCARS. LCARS-only tweaks (font sizes, padding, color shifts that should not affect NES/BBS/Dark/Light) belong in `CSS_THEMES["lcars"]` scoped to `body.theme-lcars`, exactly like every other skin. The base only changes when the change is meant to apply *to every skin*.
 
 Rule of thumb:
 
@@ -154,7 +154,7 @@ A handful of conventions hold across the existing themes:
 
 ## Window titles: `WINDOW_TITLES`
 
-Per-theme NSWindow title for the LCARS Library window — overrides `THEMES[name]["window_title"]` when set. Currently defaults are sufficient and `WINDOW_TITLES` is mostly empty / unused; the `window_title` key in `THEMES` is the canonical source.
+Per-theme NSWindow title for the Console window — overrides `THEMES[name]["window_title"]` when set. Currently defaults are sufficient and `WINDOW_TITLES` is mostly empty / unused; the `window_title` key in `THEMES` is the canonical source.
 
 ---
 
@@ -222,7 +222,7 @@ Adding a skin called e.g. `vaporwave` is roughly:
 
 ### Tips for new skins
 
-- **Start by copying the closest existing skin's CSS**, then change colors. LCARS markup has a lot of nested elements; building from scratch is harder than reskinning.
+- **Start by copying the closest existing skin's CSS**, then change colors. The base markup has a lot of nested elements; building from scratch is harder than reskinning.
 - **Use a single accent color + a neutral background**, then layer 1-2 highlight colors. Even LCARS only uses ~6 distinct colors.
 - **Test the modals and the rename inline editor** — they're easy to forget and look ugly with default CSS leaking through.
 - **Keep glyphs ≤ 2 characters** to avoid menu bar layout wobble.
@@ -259,6 +259,6 @@ Mirror of Dark with inverted neutrals — `#fff` / `#f7f8fa` / `#f0f2f6` — and
 
 ## See also
 
-- [`library.md`](library.md) — how the Library WebView is structured (what your CSS is targeting)
+- [`library.md`](library.md) — how the Console WebView is structured (what your CSS is targeting)
 - [`providers.md`](providers.md) — model/provider configuration
 - [`../USAGE.md`](../USAGE.md) — end-user reference

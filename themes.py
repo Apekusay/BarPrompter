@@ -4,11 +4,12 @@ looks across LCARS, NES, BBS, Dark, and Light themes.
 
 Three layers:
   THEMES        — string voicing per theme (notification titles, alerts, glyphs, dividers)
-  CSS_THEMES    — CSS overrides per theme for the Library WebView
+  CSS_THEMES    — CSS overrides per theme for the Console WebView
   WINDOW_TITLES — NSWindow title per theme
 
-The library window always loads the LCARS HTML markup; per-theme CSS swaps colors,
-fonts, borders, and decorations. The body element gets `class="theme-<name>"`.
+The Console always loads the same base HTML markup (whose default look is the LCARS
+skin); per-theme CSS swaps colors, fonts, borders, and decorations. The body element
+gets `class="theme-<name>"`.
 """
 
 
@@ -379,14 +380,14 @@ def t(theme_name, key, default=""):
     return th.get(key) or THEMES[DEFAULT_THEME].get(key) or default
 
 
-# ── CSS overrides per theme (appended after the base LCARS stylesheet) ────
+# ── CSS overrides per theme (appended after the base stylesheet) ────
 
 CSS_THEMES = {}
 
 # LCARS-specific overrides. The BASE stylesheet in lcars_window.py is theme-agnostic
-# structure (layout, colors, the LCARS chrome). Per-skin font sizes / spacings live
-# here, scoped to body.theme-lcars so other themes are untouched. Mirrors the pattern
-# used by CSS_THEMES["nes"], CSS_THEMES["bbs"], etc.
+# structure (layout, colors, the default chrome — which reads as LCARS until a skin
+# overrides it). Per-skin font sizes / spacings live here, scoped to body.theme-lcars
+# so other themes are untouched. Mirrors the pattern used by CSS_THEMES["nes"], etc.
 CSS_THEMES["lcars"] = r"""
 body.theme-lcars .elbow-tl { font-size: 1.05rem; letter-spacing: 0.12em; }
 body.theme-lcars .elbow-bl { font-size: 0.95rem; letter-spacing: 0.10em; }

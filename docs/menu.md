@@ -24,7 +24,7 @@ Glyphs are theme-defined; the LCARS, NES, BBS, Dark, and Light skins each ship d
 
 ### Open clipboard in editor
 
-Opens the LCARS Library window with a **Clipboard Editor** panel pre-filled with the current clipboard contents. Five actions in the panel footer:
+Opens the Console window with a **Clipboard Editor** panel pre-filled with the current clipboard contents. Five actions in the panel footer:
 
 | Button | Effect |
 |---|---|
@@ -76,13 +76,13 @@ The archive menu rebuilds on every change (save / rename / move / delete / categ
 
 Quick-access list of every saved clip (small text snippets — no title, no category). Items are listed newest-first as `NN ▸ <first 60 chars of body>` (single-line, ellipsized). Stored in `~/Library/Application Support/BarPrompter/clips.json`.
 
-**Clicking any item copies its body to the clipboard.** Below the items: **Manage clips…** opens the LCARS Library with the **CLIPS** view active.
+**Clicking any item copies its body to the clipboard.** Below the items: **Manage clips…** opens the Console with the **CLIPS** view active.
 
 Clips are saved by the **SAVE CLIP** button in the Clipboard Editor (see [Open clipboard in editor](#open-clipboard-in-editor)). They never get auto-titled or auto-categorized — promote a clip to a full prompt from the Library window's clip view if you want that.
 
 ### Open Library…
 
-Opens the full WebKit archive window. See [library.md § The LCARS Library window](library.md#the-lcars-library-window) for layout and the COPY / EDIT / RENAME / MOVE / DELETE actions inside.
+Opens the full WebKit archive window. See [library.md § The Console window](library.md#the-console-window) for layout and the COPY / EDIT / RENAME / MOVE / DELETE actions inside.
 
 The window is a single shared instance — re-opening doesn't spawn a new window, it just brings the existing one to front and re-syncs.
 
@@ -90,7 +90,7 @@ This entry is pinned to the very top of the menu (above the COMM divider) since 
 
 ### Create new prompt…
 
-Opens the LCARS window and immediately fires its **New Prompt** editor modal. Type a title, body, and pick a category — saves directly without an LLM round-trip (no auto-title, no auto-categorize).
+Opens the Console window and immediately fires its **New Prompt** editor modal. Type a title, body, and pick a category — saves directly without an LLM round-trip (no auto-title, no auto-categorize).
 
 The form has four buttons in the foot row:
 
@@ -105,7 +105,7 @@ Equivalent to opening the library and clicking the "+ NEW PROMPT" pill, but skip
 
 ### New category…
 
-Adds an empty category. A simple dialog asks for the name; the new category appears in the **Prompt Archive** submenu and the LCARS sidebar even with zero prompts in it.
+Adds an empty category. A simple dialog asks for the name; the new category appears in the **Prompt Archive** submenu and the Console sidebar even with zero prompts in it.
 
 If the name already exists, no-op (notification only).
 
@@ -121,7 +121,7 @@ Bulk-edit categories via a single text-entry dialog. The dialog lists current ca
 
 Apply runs the command and closes; **Done** dismisses without changes.
 
-> The LCARS Library window has a richer category editor (clickable rename/delete in the sidebar). This menu-bar dialog exists for keyboard-only workflows.
+> The Console window has a richer category editor (clickable rename/delete in the sidebar). This menu-bar dialog exists for keyboard-only workflows.
 
 ### Edit archive (TextEdit)…
 
@@ -134,7 +134,7 @@ If the file doesn't exist yet, it's written first so TextEdit has something to o
 Re-reads `favorites.json` and refreshes:
 
 - The **Prompt Archive** submenu
-- Any open LCARS Library window
+- Any open Console window
 
 No app restart needed. If the file is malformed, the corrupt copy is quarantined to `favorites.corrupt.json` and a fresh empty archive is initialized — see [library.md § Corruption recovery](library.md#corruption-recovery).
 
@@ -150,7 +150,7 @@ Switching a theme:
 
 - Updates the menu bar glyph and divider labels.
 - Updates every dialog button label (Commit / Cancel / Got it / etc.).
-- Pushes the new theme to the LCARS Library window if it's open (live, no reload needed).
+- Pushes the new theme to the Console window if it's open (live, no reload needed).
 - Persists to `settings.json`.
 
 See [skins.md](skins.md) for what a theme actually controls.
@@ -232,7 +232,7 @@ For anyone reading the source, here's where each menu item's logic lives in `pro
 | Clips ▸ \<item\> | `_make_clip_copy_callback` | Closure per clip; copies body to clipboard |
 | Clips ▸ Manage clips… | `manage_clips` | Opens Library with `open_clips=True` |
 | Open Library… | `open_library` → `LCARSWindow.show` | Reuses existing window |
-| Create new prompt… | `create_prompt` | Opens LCARS with `auto_create=True` |
+| Create new prompt… | `create_prompt` | Opens the Console with `auto_create=True` |
 | New category… | `new_category` | Single dialog |
 | Manage categories… | `manage_categories` → `_apply_category_command` | Parses `+ / r / d` mini-language |
 | Edit archive (TextEdit)… | `manage_favorites` | Shells `open -e` |

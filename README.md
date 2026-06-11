@@ -1,6 +1,6 @@
 # BarPrompter — Mac Menu Bar Prompt Library
 
-A lightweight Mac menu bar app that **refines your rough prompts** using your choice of LLM, and doubles as a **personal prompt library** with categories, hotkeys, and a full-screen LCARS-themed browser. Works system-wide — any app, any window.
+A lightweight Mac menu bar app that **refines your rough prompts** using your choice of LLM, and doubles as a **personal prompt library** with categories, hotkeys, and a full-screen browser Console (skinnable — the default look is LCARS). Works system-wide — any app, any window.
 
 Type a rough prompt anywhere, copy it, and one click later you've got a clean, actionable prompt back on your clipboard.
 
@@ -53,7 +53,7 @@ See [`USAGE.md`](USAGE.md#providers--models) for the full provider matrix, inclu
 Every saved prompt lives under `~/Library/Application Support/BarPrompter/favorites.json` and is browsable three ways:
 
 - **Menu bar → Prompt Archive ▸** — fast keyboard-driven submenus, grouped by category
-- **Open Library…** — full-screen Star Trek bridge UI with filter, copy, edit, rename, move, delete
+- **Open Library…** — the full-screen Console (Star Trek bridge UI under the default LCARS skin) with filter, copy, edit, rename, move, delete
 - **Edit archive (TextEdit)…** — raw JSON, then **Re-sync archive** to reload without restarting
 
 You can also create prompts from scratch (**Create new prompt…**) and manage categories (**New category…**, **Manage categories…**).
@@ -111,7 +111,7 @@ To start BarPrompter automatically at login, drop a launch agent at `~/Library/L
 - **[USAGE.md](USAGE.md)** — end-user reference: setup, every menu item, file layout, troubleshooting
 - **[docs/menu.md](docs/menu.md)** — every menu bar option and submenu, what each one does
 - **[docs/skins.md](docs/skins.md)** — the visual theme system: how skins are structured, how to add one
-- **[docs/library.md](docs/library.md)** — the prompt library: data model, save flow, LCARS window, JSON editing
+- **[docs/library.md](docs/library.md)** — the prompt library: data model, save flow, Console window, JSON editing
 - **[docs/providers.md](docs/providers.md)** — multi-provider model selection: Bedrock, Anthropic, DeepSeek, OpenAI-compatible
 - **[CLAUDE.md](CLAUDE.md)** — project conventions for AI-assisted edits
 

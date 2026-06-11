@@ -1,6 +1,6 @@
 # BarPrompter — The Prompt Library
 
-BarPrompter is two apps in one: a **prompt refiner** (one-shot LLM rewrite) and a **prompt library** (a personal, categorized archive of prompts you want to keep). This doc explains the library half — its data model, every way to add or modify a prompt, the LCARS Library window, and how the underlying file is structured.
+BarPrompter is two apps in one: a **prompt refiner** (one-shot LLM rewrite) and a **prompt library** (a personal, categorized archive of prompts you want to keep). This doc explains the library half — its data model, every way to add or modify a prompt, the Console window, and how the underlying file is structured.
 
 ## Contents
 
@@ -12,7 +12,7 @@ BarPrompter is two apps in one: a **prompt refiner** (one-shot LLM rewrite) and 
 - [Editing prompts](#editing-prompts)
 - [Categories](#categories)
 - [Auto-titling and auto-categorization](#auto-titling-and-auto-categorization)
-- [The LCARS Library window](#the-lcars-library-window)
+- [The Console window](#the-console-window)
 - [Clips — frictionless snippets](#clips--frictionless-snippets)
 - [Manual JSON editing](#manual-json-editing)
 - [Corruption recovery](#corruption-recovery)
@@ -27,7 +27,7 @@ A "prompt" in BarPrompter is just **a body of text with a title and a category**
 You interact with the library in three ways:
 
 1. **Save** new prompts (after a refine, from clipboard, or from scratch)
-2. **Browse and copy** existing prompts (menu bar submenu or full LCARS window)
+2. **Browse and copy** existing prompts (menu bar submenu or full Console window)
 3. **Edit** existing prompts (rename, delete, change category, or full JSON edit)
 
 Everything else — auto-titling, category suggestions, the WebView UI — is convenience layered on top of these three actions.
@@ -128,11 +128,11 @@ Title and category calls are **non-blocking for the refine itself** — they hap
 
 **Menu bar → Prompt Archive ▸** is the fastest way to browse. The submenu is grouped by category, with each category as a sub-submenu containing its prompts (newest first). Click any prompt → its body is copied to the clipboard, the menu glyph flashes "done," and the menu closes.
 
-The submenu rebuilds every time the favorites file changes. If you have hundreds of prompts, the menu can get unwieldy — that's when you want the LCARS window.
+The submenu rebuilds every time the favorites file changes. If you have hundreds of prompts, the menu can get unwieldy — that's when you want the Console window.
 
-### LCARS Library window
+### Console window
 
-**Menu bar → Open Library…** opens the full WebView. See [the dedicated section below](#the-lcars-library-window).
+**Menu bar → Open Library…** opens the full WebView. See [the dedicated section below](#the-console-window).
 
 ---
 
@@ -140,13 +140,13 @@ The submenu rebuilds every time the favorites file changes. If you have hundreds
 
 | Action | Where to do it |
 |---|---|
-| **Rename** a prompt | LCARS window → click **RENAME** on the panel, type new title, press Save |
-| **Edit** body text | LCARS window → click **EDIT** on the panel |
-| **Change category** | LCARS window → click **MOVE** on the panel; or hand-edit JSON |
-| **Delete** a prompt | LCARS window → **DELETE** pill, with confirm |
+| **Rename** a prompt | Console window → click **RENAME** on the panel, type new title, press Save |
+| **Edit** body text | Console window → click **EDIT** on the panel |
+| **Change category** | Console window → click **MOVE** on the panel; or hand-edit JSON |
+| **Delete** a prompt | Console window → **DELETE** pill, with confirm |
 | **Bulk edit anything** | **Menu bar → Edit archive (TextEdit)…** then **Re-sync archive** |
 
-There is currently no menu-bar-only rename UI — you either use the LCARS window or hand-edit the JSON.
+There is currently no menu-bar-only rename UI — you either use the Console window or hand-edit the JSON.
 
 ---
 
@@ -166,7 +166,7 @@ A category is just a string. The library has zero hierarchy and no nesting — c
 
 ### Why no hierarchy?
 
-By design. A flat tag space is fast to skim, fast to filter, and easy to encode in a single JSON field. The cost is that you can't do "Code → Python → Refactoring" three-level drilldown — but the LCARS window's filter box (substring match across title and body) covers most of that need without the structure.
+By design. A flat tag space is fast to skim, fast to filter, and easy to encode in a single JSON field. The cost is that you can't do "Code → Python → Refactoring" three-level drilldown — but the Console window's filter box (substring match across title and body) covers most of that need without the structure.
 
 ---
 
@@ -203,9 +203,9 @@ Both calls are wrapped in `try/except` so a model failure (rate limit, network e
 
 ---
 
-## The LCARS Library window
+## The Console window
 
-A native NSWindow hosting a WebKit view, opened via **Menu bar → Open Library…**. Bridges to Python via `pyobjc` — clicking COPY, EDIT, RENAME, MOVE, DELETE in the WebView calls back into the running app.
+A native NSWindow hosting a WebKit view, opened via **Menu bar → Open Library…**. Bridges to Python via `pyobjc` — clicking COPY, EDIT, RENAME, MOVE, DELETE in the WebView calls back into the running app. (Its default look is the LCARS skin; any of the five skins can repaint it.)
 
 ### Layout
 
@@ -284,7 +284,7 @@ The only entry point for saving is the **SAVE CLIP** button in the Clipboard Edi
 
 1. Appends `{id, body, created_at}` to the in-memory list.
 2. Writes `clips.json`.
-3. Rebuilds the menu bar **Clips ▸** submenu and reloads the LCARS window.
+3. Rebuilds the menu bar **Clips ▸** submenu and reloads the Console window.
 4. Fires a "Clip saved" notification.
 5. Closes the Clipboard Editor.
 
@@ -295,7 +295,7 @@ No LLM calls. No dialog. No retention cap — clips live until you delete them.
 Two surfaces:
 
 1. **Menu bar → Clips ▸** — newest-first list of `NN ▸ <first 60 chars>` items. Click an item to copy its body to the clipboard. The `Manage clips…` entry at the bottom opens the Library with the clips view active.
-2. **LCARS Library window → CLIPS sidebar button** — toggles into the clips view. Each clip renders as a panel card with its body shown in full and four action pills:
+2. **Console window → CLIPS sidebar button** — toggles into the clips view. Each clip renders as a panel card with its body shown in full and four action pills:
 
    | Pill | Effect |
    |---|---|
@@ -337,11 +337,11 @@ Open `favorites.json` directly via **Menu bar → Edit archive (TextEdit)…**. 
 Rules of thumb:
 
 - **Order matters** — `items[]` is rendered in the order you store it (newest first by convention).
-- **Every `category` value should appear in `categories[]`.** The reader will repair the list on load if you forget, but consistency keeps the LCARS sidebar correct.
+- **Every `category` value should appear in `categories[]`.** The reader will repair the list on load if you forget, but consistency keeps the Console sidebar correct.
 - **`id` must be unique.** A duplicate ID will cause one of the entries to be unreachable from the WebView.
-- **`created_at` is cosmetic** — the LCARS panel renders it as a stardate. Any parseable ISO-8601 UTC string works.
+- **`created_at` is cosmetic** — the Console panel renders it as a stardate under the LCARS skin. Any parseable ISO-8601 UTC string works.
 
-After editing, click **Menu bar → Re-sync archive**. This rereads the file with no app restart — the menu submenu and any open LCARS window both refresh.
+After editing, click **Menu bar → Re-sync archive**. This rereads the file with no app restart — the menu submenu and any open Console window both refresh.
 
 If you make a syntax error and save, the next reload will quarantine the file (see below).
 
@@ -379,6 +379,6 @@ If you sync across multiple Macs, **be aware that there's no merge logic** — t
 
 ## See also
 
-- [`skins.md`](skins.md) — how the LCARS window is restyled per theme
+- [`skins.md`](skins.md) — how the Console window is restyled per theme
 - [`providers.md`](providers.md) — picking which model auto-titles and auto-categorizes for you
 - [`../USAGE.md`](../USAGE.md) — end-user reference covering all features

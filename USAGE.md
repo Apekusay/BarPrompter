@@ -9,7 +9,7 @@ Full reference for every feature. For a 30-second overview, see [README.md](READ
 - [Refining prompts](#refining-prompts)
 - [Providers & models](#providers--models)
 - [The prompt archive](#the-prompt-archive)
-- [LCARS Library window](#lcars-library-window)
+- [Console window](#console-window)
 - [Categories](#categories)
 - [Themes](#themes)
 - [Hotkeys](#hotkeys)
@@ -32,7 +32,7 @@ pip install rumps pyperclip anthropic openai keyring pyobjc-framework-WebKit
 | `anthropic` | Claude API + Bedrock proxy support |
 | `openai` | DeepSeek + generic OpenAI-compatible providers |
 | `keyring` | macOS Keychain access for credentials |
-| `pyobjc-framework-WebKit` | LCARS Library window (HTML/CSS UI) |
+| `pyobjc-framework-WebKit` | Console window (HTML/CSS UI) |
 
 `openai` is only loaded if you actually pick an OpenAI-compatible provider, so it's safe to skip if you only ever use Anthropic.
 
@@ -143,15 +143,15 @@ Anything saved goes into `favorites.json` as a list of `{id, title, body, catego
 ### Editing
 
 - **Edit archive (TextEdit)…** opens `favorites.json` in TextEdit. Save the file, then click **Re-sync archive** to pick up the changes — no app restart needed.
-- The LCARS Library window has inline **RENAME** / **DELETE** controls per entry.
+- The Console window has inline **RENAME** / **DELETE** controls per entry.
 
 If `favorites.json` ever becomes malformed, BarPrompter renames it to `favorites.corrupt.json` and starts fresh rather than crashing. You can recover by copy-pasting the readable parts back into a new `favorites.json` and clicking **Re-sync archive**.
 
 ---
 
-## LCARS Library window
+## Console window
 
-**Open Library…** opens a full-color WebKit window styled after the Star Trek: TNG LCARS bridge interface — orange elbow, color-banded sidebar, panel cards. Each panel has:
+**Open Library…** opens the Console — a full-color WebKit window that, under its default LCARS skin, is styled after the Star Trek: TNG bridge interface — orange elbow, color-banded sidebar, panel cards. Each panel has:
 
 - **COPY** — push the body to clipboard
 - **EDIT** — edit body in place
@@ -160,7 +160,7 @@ If `favorites.json` ever becomes malformed, BarPrompter renames it to `favorites
 - **DELETE** — remove from archive
 - **Filter box** — live substring filter across titles and bodies
 
-The window also re-renders when you change theme — every theme has its own LCARS-style variant.
+The window also re-renders when you change theme — every skin restyles the same Console.
 
 ---
 
@@ -199,7 +199,7 @@ The model gets a list of your existing categories every time it's asked to sugge
 | **Dark** | Modern minimal dark | ◆ |
 | **Light** | Modern minimal light | ◇ |
 
-Switching themes updates: menu bar glyphs (idle/busy/done), every menu label that has a thematic equivalent, dialog titles and button labels, and the LCARS Library window CSS.
+Switching themes updates: menu bar glyphs (idle/busy/done), every menu label that has a thematic equivalent, dialog titles and button labels, and the Console window CSS.
 
 The theme choice persists across launches in `settings.json`.
 
@@ -211,7 +211,7 @@ BarPrompter has two hotkey paths: a built-in **Hotkey Manager** (recommended) an
 
 ### Hotkey Manager (in-app)
 
-**Menu bar → Hotkey Manager…** opens the manager inside the LCARS Library. It has three tabs:
+**Menu bar → Hotkey Manager…** opens the manager inside the Console. It has three tabs:
 
 | Tab | Targets |
 |---|---|
@@ -243,7 +243,7 @@ For external tools, BarPrompter also watches a folder every 500ms for "trigger f
 |---|---|
 | `triggers/refine` | Run **Refine copied prompt** |
 | `triggers/save` | Run **Commit clipboard to archive** |
-| `triggers/open-library` | Open the LCARS Library window |
+| `triggers/open-library` | Open the Console window |
 | `triggers/create-prompt` | Open the **Create new prompt…** dialog |
 
 Trigger files are deleted as soon as they're processed.
@@ -354,7 +354,7 @@ Wrong credentials or unreachable provider endpoint. Open the provider's submenu 
 **Triggers not firing.**
 The triggers folder is created on first launch. If you `touch` a file before BarPrompter has run once, the folder won't exist. Run the app, then try again. Files are deleted ~500ms after creation; if a file persists, the app isn't running or its trigger watcher crashed (check stderr).
 
-**LCARS Library window is blank.**
+**Console window is blank.**
 Most often a missing `pyobjc-framework-WebKit`. Install it and reopen the window.
 
 **`favorites.json` was renamed to `favorites.corrupt.json`.**

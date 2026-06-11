@@ -1,5 +1,5 @@
 """
-BarPrompter — Mac Menu Bar Prompt Refiner (LCARS edition)
+BarPrompter — Mac Menu Bar Prompt Refiner
 Copy your rough prompt (Cmd+C), click ◣ in menu bar, hit Refine.
 Refined prompt is silently copied to clipboard — paste with Cmd+V.
 
@@ -96,7 +96,7 @@ def save_settings(settings):
     FAVORITES_DIR.mkdir(parents=True, exist_ok=True)
     SETTINGS_PATH.write_text(json.dumps(settings, indent=2))
 
-# ── LCARS labels ────────────────────────────────────────
+# ── Menu labels ────────────────────────────────────────
 LBL_EDIT_CLIPBOARD = "Open clipboard in editor"
 LBL_REFINE = "Refine copied prompt"
 LBL_SAVE_CLIP = "Commit clipboard to archive"
@@ -119,14 +119,14 @@ LBL_MODEL = "AI Model"
 
 
 HOTKEY_INSTRUCTIONS_TEXT = (
-    "Bind a system-wide hotkey to open the LCARS Library, refine the clipboard, "
+    "Bind a system-wide hotkey to open the Console, refine the clipboard, "
     "or commit the clipboard to the archive — using Apple's built-in Shortcuts app.\n\n"
     "STEPS\n"
     "  1. Open the Shortcuts app (⌘Space → 'Shortcuts').\n"
     "  2. Click + to create a new shortcut.\n"
     "  3. Search for 'Run Shell Script' and drag it into the shortcut.\n"
     "  4. Paste ONE of the commands below into the shell script box.\n"
-    "  5. Name the shortcut (e.g. 'Open LCARS Library').\n"
+    "  5. Name the shortcut (e.g. 'Open BarPrompter Console').\n"
     "  6. Click the (i) info icon at the top → check 'Use as Quick Action'.\n"
     "  7. System Settings → Keyboard → Keyboard Shortcuts → Services → 'General' "
     "→ find your shortcut → click 'none' → press your hotkey (e.g. ⌃⌥⌘L).\n\n"
@@ -202,8 +202,18 @@ def load_favorites():
             FAVORITES_PATH.rename(FAVORITES_CORRUPT_PATH)
         except OSError:
             pass
-        rumps.notification("LCARS // Archive Fault", "Corrupted record quarantined", str(e))
+        rumps.notification(_fault_title(), "Corrupted record quarantined", str(e))
         return [], [DEFAULT_CATEGORY]
+
+
+def _fault_title():
+    """Notification title for a corruption-quarantine event, in the active skin's
+    voice. These loaders run at module scope (before the App object exists), so we
+    read the persisted theme directly rather than going through self.t(...)."""
+    try:
+        return _t(load_settings().get("theme", DEFAULT_THEME), "notif_fault", "BarPrompter — Error")
+    except Exception:
+        return "BarPrompter — Error"
 
 
 def save_favorites(items, categories):
@@ -228,7 +238,7 @@ def load_clips():
             CLIPS_PATH.rename(CLIPS_CORRUPT_PATH)
         except OSError:
             pass
-        rumps.notification("LCARS // Clips Fault", "Corrupted clips quarantined", str(e))
+        rumps.notification(_fault_title(), "Corrupted clips quarantined", str(e))
         return []
 
 
@@ -263,7 +273,7 @@ def load_hotkeys():
             HOTKEYS_PATH.rename(HOTKEYS_CORRUPT_PATH)
         except OSError:
             pass
-        rumps.notification("LCARS // Hotkeys Fault", "Corrupted hotkeys quarantined", str(e))
+        rumps.notification(_fault_title(), "Corrupted hotkeys quarantined", str(e))
         return True, {}
 
 
@@ -276,7 +286,7 @@ def save_hotkeys(enabled, bindings):
 
 
 # Action IDs that map to top-level menu commands. Used by both the dispatch
-# table and the LCARS hotkey manager UI as the canonical list of menu targets.
+# table and the Console's hotkey manager UI as the canonical list of menu targets.
 MENU_HOTKEY_TARGETS = [
     ("menu:refine",            "Refine copied prompt"),
     ("menu:save",              "Commit clipboard to archive"),
@@ -1385,7 +1395,7 @@ class App(rumps.App):
             "  • After refining, you'll be asked to commit it\n"
             "  • Or 'Commit clipboard to archive' anytime\n"
             "  • Click any record in the Archive submenu to load it into the buffer\n"
-            "  • 'Open LCARS Library…' for the full visual archive (search, copy, rename, delete)\n"
+            "  • 'Open Library…' for the full visual archive (search, copy, rename, delete)\n"
             "  • 'Edit archive' opens favorites.json — 'Re-sync archive' reloads after edits\n\n"
             "HOTKEYS (via macOS Shortcuts or any keybinder)\n"
             f"  Bind a hotkey to: touch {TRIGGERS_DIR}/open-library\n"
