@@ -58,7 +58,7 @@ Every saved prompt lives under `~/Library/Application Support/BarPrompter/favori
 
 You can also create prompts from scratch (**Create new prompt…**) and manage categories (**New category…**, **Manage categories…**).
 
-**Clips** are a separate, friction-free snippet store: open the Clipboard Editor and hit **SAVE CLIP** to stash a text blob with no title or category. Browse them via **Menu bar → Clips ▸** or the **CLIPS** button in the Library sidebar. Promote any clip to a full prompt later if you change your mind.
+**Clips** are a separate, friction-free snippet store: **Quick Save ▸ Clip** (or **SAVE CLIP** in the Clipboard Editor) stashes a text blob with no title or category. Browse them via **Menu bar → Clips ▸** or the **CLIPS** button in the Library sidebar. Promote any clip to a full prompt later if you change your mind.
 
 ---
 
@@ -91,7 +91,8 @@ Bindings persist in `~/Library/Application Support/BarPrompter/hotkeys.json`.
 
 ```bash
 touch ~/Library/Application\ Support/BarPrompter/triggers/refine
-touch ~/Library/Application\ Support/BarPrompter/triggers/save
+touch ~/Library/Application\ Support/BarPrompter/triggers/save        # Quick Save → Prompt
+touch ~/Library/Application\ Support/BarPrompter/triggers/save-clip   # Quick Save → Clip
 touch ~/Library/Application\ Support/BarPrompter/triggers/open-library
 touch ~/Library/Application\ Support/BarPrompter/triggers/create-prompt
 ```

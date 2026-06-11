@@ -90,15 +90,17 @@ Writes are atomic-ish: BarPrompter writes the whole file when any change is made
 
 ## Adding prompts
 
-There are four ways to add a prompt. All four end at the same save flow: title generation → category suggestion → confirm/override → write.
+There are four ways to add a prompt. All run the same underlying flow — title generation → category suggestion → write — and all but one let you confirm/override the category first. **Quick Save ▸ Prompt** is the exception: it auto-accepts the suggested category with no dialog.
 
 ### 1. After a refine
 
 The most common path. Refine a prompt (`Refine copied prompt`), and a "Save to Library?" dialog appears. Click **Save** to enter the title/category flow; **Skip** to discard.
 
-### 2. Commit clipboard to archive
+### 2. Quick Save ▸ Prompt
 
-**Menu bar → Commit clipboard to archive** saves whatever is currently on your clipboard verbatim. No refine pass — just title + categorize + store. Useful for capturing prompts you wrote yourself or got from elsewhere.
+**Menu bar → Quick Save ▸ Prompt** saves whatever is currently on your clipboard verbatim. No refine pass, and **no dialog** — it auto-generates a title and auto-accepts the model's suggested category (falling back to **Uncategorized** if that call fails). Useful for capturing prompts you wrote yourself or got from elsewhere when you don't want to be interrupted. If the auto-picked category is wrong, fix it later via **MOVE** in the Console.
+
+(There's also **Quick Save ▸ Clip**, which stores the clipboard as a title-less, category-less *clip* — see [Clips](#clips--frictionless-snippets).)
 
 ### 3. Create new prompt…
 
@@ -280,13 +282,17 @@ Schema: `{"clips": [{...}, ...]}`. There's no category list — clips have no ca
 
 ### Saving a clip
 
-The only entry point for saving is the **SAVE CLIP** button in the Clipboard Editor (Library window's clipboard editor panel). It:
+There are two entry points, both backed by the same `_save_clip` logic:
+
+- **Menu bar → Quick Save ▸ Clip** — saves the current clipboard directly.
+- The **SAVE CLIP** button in the Clipboard Editor — saves the editor's textarea contents (and closes the editor afterward).
+
+Either way it:
 
 1. Appends `{id, body, created_at}` to the in-memory list.
 2. Writes `clips.json`.
 3. Rebuilds the menu bar **Clips ▸** submenu and reloads the Console window.
 4. Fires a "Clip saved" notification.
-5. Closes the Clipboard Editor.
 
 No LLM calls. No dialog. No retention cap — clips live until you delete them.
 

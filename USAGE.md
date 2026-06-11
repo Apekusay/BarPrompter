@@ -137,7 +137,8 @@ Anything saved goes into `favorites.json` as a list of `{id, title, body, catego
 ### Save flows
 
 - **Refine → Save** dialog (after every refine)
-- **Commit clipboard to archive** — saves whatever's currently on your clipboard with auto-generated title/category
+- **Quick Save ▸ Prompt** — saves the clipboard as a prompt with an auto-generated title and auto-accepted category, no dialog (falls back to **Uncategorized** if the category call fails)
+- **Quick Save ▸ Clip** — saves the clipboard verbatim as a clip (no title, no category, no LLM)
 - **Create new prompt…** — opens a dialog to type a fresh prompt body, then runs the same titling/categorizing flow
 
 ### Editing
@@ -168,7 +169,7 @@ The window also re-renders when you change theme — every skin restyles the sam
 
 A **clip** is a text snippet with no title and no category — saved in `clips.json` next to `favorites.json`. Use clips for "I just want to stash this somewhere" without going through the prompt save flow.
 
-- **Save**: open the Clipboard Editor, type or paste text, click **SAVE CLIP**.
+- **Save**: **Menu bar → Quick Save ▸ Clip** stashes the current clipboard instantly; or open the Clipboard Editor, type/paste text, and click **SAVE CLIP**.
 - **Browse**: **Menu bar → Clips ▸** (click an item to copy), or the **CLIPS** button in the Library sidebar.
 - **Edit / Promote / Delete**: from the Library's clips view. **PROMOTE** runs the auto-title + auto-categorize flow and turns the clip into a full prompt.
 
@@ -215,7 +216,7 @@ BarPrompter has two hotkey paths: a built-in **Hotkey Manager** (recommended) an
 
 | Tab | Targets |
 |---|---|
-| **MENU** | Refine, Commit clipboard, Open Library, Create new prompt, Open clipboard editor, New category, Manage categories, Re-sync archive |
+| **MENU** | Refine, Quick Save: Prompt, Quick Save: Clip, Open Library, Create new prompt, Open clipboard editor, New category, Manage categories, Re-sync archive |
 | **PROMPTS** | Every saved prompt — pressing the combo copies the body to the clipboard |
 | **CLIPS** | Every saved clip — pressing the combo copies the body to the clipboard |
 
@@ -242,7 +243,8 @@ For external tools, BarPrompter also watches a folder every 500ms for "trigger f
 | Trigger file | Action |
 |---|---|
 | `triggers/refine` | Run **Refine copied prompt** |
-| `triggers/save` | Run **Commit clipboard to archive** |
+| `triggers/save` | Run **Quick Save ▸ Prompt** |
+| `triggers/save-clip` | Run **Quick Save ▸ Clip** |
 | `triggers/open-library` | Open the Console window |
 | `triggers/create-prompt` | Open the **Create new prompt…** dialog |
 

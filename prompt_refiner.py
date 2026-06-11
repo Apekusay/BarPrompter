@@ -99,7 +99,9 @@ def save_settings(settings):
 # ── Menu labels ────────────────────────────────────────
 LBL_EDIT_CLIPBOARD = "Open clipboard in editor"
 LBL_REFINE = "Refine copied prompt"
-LBL_SAVE_CLIP = "Commit clipboard to archive"
+LBL_QUICK_SAVE = "Quick Save"
+LBL_QUICK_SAVE_PROMPT = "Prompt"
+LBL_QUICK_SAVE_CLIP = "Clip"
 LBL_ARCHIVE = "Prompt Archive"
 LBL_CLIPS = "Clips"
 LBL_MANAGE_CLIPS = "Manage clips…"
@@ -135,8 +137,10 @@ HOTKEY_INSTRUCTIONS_TEXT = (
     "    touch \"$HOME/Library/Application Support/BarPrompter/triggers/open-library\"\n\n"
     "  Refine the clipboard:\n"
     "    touch \"$HOME/Library/Application Support/BarPrompter/triggers/refine\"\n\n"
-    "  Commit the clipboard to the archive:\n"
+    "  Quick Save the clipboard as a prompt (auto title + category):\n"
     "    touch \"$HOME/Library/Application Support/BarPrompter/triggers/save\"\n\n"
+    "  Quick Save the clipboard as a clip (verbatim, no title/category):\n"
+    "    touch \"$HOME/Library/Application Support/BarPrompter/triggers/save-clip\"\n\n"
     "  Open the Library with the New Prompt editor pre-launched:\n"
     "    touch \"$HOME/Library/Application Support/BarPrompter/triggers/create-prompt\"\n\n"
     "HOW IT WORKS\n"
@@ -289,7 +293,8 @@ def save_hotkeys(enabled, bindings):
 # table and the Console's hotkey manager UI as the canonical list of menu targets.
 MENU_HOTKEY_TARGETS = [
     ("menu:refine",            "Refine copied prompt"),
-    ("menu:save",              "Commit clipboard to archive"),
+    ("menu:save",              "Quick Save: Prompt"),
+    ("menu:save-clip",         "Quick Save: Clip"),
     ("menu:open-library",      "Open Library"),
     ("menu:create-prompt",     "Create new prompt"),
     ("menu:edit-clipboard",    "Open clipboard in editor"),
@@ -369,13 +374,24 @@ class App(rumps.App):
         # Menu items that get a hotkey-combo suffix appended to their label.
         # Keep titles canonical here so we can rebuild on every binding change.
         self._menu_label_items = {}  # action_id -> (item, base_label)
+        # Quick Save ▸ submenu — automatic, no dialog. Prompt auto-titles +
+        # auto-categorizes (committing the model's suggestion); Clip stores
+        # the clipboard verbatim. Leaves wired explicitly so they can be
+        # annotated with hotkey combos.
+        self._quick_save_prompt_item = rumps.MenuItem(
+            LBL_QUICK_SAVE_PROMPT, callback=self.save_clipboard)
+        self._quick_save_clip_item = rumps.MenuItem(
+            LBL_QUICK_SAVE_CLIP, callback=self.save_clipboard_clip)
+        self._quick_save_menu = rumps.MenuItem(LBL_QUICK_SAVE)
+        self._quick_save_menu.add(self._quick_save_prompt_item)
+        self._quick_save_menu.add(self._quick_save_clip_item)
         self.menu = [
             rumps.MenuItem(LBL_OPEN_LIBRARY, callback=self.open_library),
             None,
             self._div_comm,
             rumps.MenuItem(LBL_EDIT_CLIPBOARD, callback=self.edit_clipboard),
             rumps.MenuItem(LBL_REFINE, callback=self.refine_prompt),
-            rumps.MenuItem(LBL_SAVE_CLIP, callback=self.save_clipboard),
+            self._quick_save_menu,
             None,
             self._div_archive,
             self._archive_menu,
@@ -425,7 +441,6 @@ class App(rumps.App):
                 return None
         pairs = [
             ("menu:refine", LBL_REFINE),
-            ("menu:save", LBL_SAVE_CLIP),
             ("menu:open-library", LBL_OPEN_LIBRARY),
             ("menu:create-prompt", LBL_CREATE_PROMPT),
             ("menu:edit-clipboard", LBL_EDIT_CLIPBOARD),
@@ -437,6 +452,9 @@ class App(rumps.App):
             item = _find(lbl)
             if item is not None:
                 self._menu_label_items[aid] = (item, lbl)
+        # Quick Save leaves live inside a submenu — register their refs directly.
+        self._menu_label_items["menu:save"] = (self._quick_save_prompt_item, LBL_QUICK_SAVE_PROMPT)
+        self._menu_label_items["menu:save-clip"] = (self._quick_save_clip_item, LBL_QUICK_SAVE_CLIP)
         # manage-clips is the trailing entry inside the Clips submenu —
         # rebuilt every time clips change, so skip live annotation for it.
 
@@ -481,6 +499,8 @@ class App(rumps.App):
                 self.refine_prompt(None)
             elif action_id == "menu:save":
                 self.save_clipboard(None)
+            elif action_id == "menu:save-clip":
+                self.save_clipboard_clip(None)
             elif action_id == "menu:open-library":
                 self.open_library(None)
             elif action_id == "menu:create-prompt":
@@ -647,6 +667,8 @@ class App(rumps.App):
                 threading.Thread(target=self._run, daemon=True).start()
         elif action == "save":
             self.save_clipboard(None)
+        elif action == "save-clip":
+            self.save_clipboard_clip(None)
         elif action == "create-prompt":
             self.create_prompt(None)
 
@@ -806,7 +828,14 @@ class App(rumps.App):
     def manage_clips(self, _):
         self._console.show(self._library_payload(), open_clips=True)
 
-    def _save_favorite_async(self, body):
+    def _save_favorite_async(self, body, auto=False):
+        """Title + categorize + store a prompt on a worker thread.
+
+        auto=True (Quick Save → Prompt) commits the model's suggested
+        category with no dialog; suggest_category already falls back to
+        DEFAULT_CATEGORY on failure/empty. auto=False shows the editable
+        category dialog (post-refine save, clip SAVE TO LIBRARY, PROMOTE).
+        """
         if not self._ensure_client():
             return
         def _work():
@@ -816,7 +845,7 @@ class App(rumps.App):
             try:
                 title = generate_title(self._provider, self._client, self._model, body)
                 suggested = suggest_category(self._provider, self._client, self._model, body, self._categories)
-                category = self._prompt_category(title, suggested)
+                category = suggested if auto else self._prompt_category(title, suggested)
                 if category is None:
                     self._set_status("idle", reset=False)
                     return
@@ -843,6 +872,23 @@ class App(rumps.App):
             finally:
                 self._busy = prev_busy
         threading.Thread(target=_work, daemon=True).start()
+
+    def _save_clip(self, body):
+        """Store body verbatim as a clip in clips.json — no LLM, no dialog.
+        Shared by Quick Save → Clip and the Clipboard Editor's SAVE CLIP."""
+        entry = {
+            "id": uuid.uuid4().hex,
+            "body": body,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        self._clips.append(entry)
+        self._persist_clips()
+        self._set_status("ok")
+        rumps.notification(
+            self.t("notif_complete"),
+            "Clip saved",
+            f"Stardate {stardate()}",
+        )
 
     def _prompt_category(self, title, suggested):
         """Show a Window with the suggested category pre-filled. Returns category string or None if cancelled."""
@@ -887,8 +933,9 @@ class App(rumps.App):
             return
         threading.Thread(target=self._run, daemon=True).start()
 
-    @rumps.clicked(LBL_SAVE_CLIP)
     def save_clipboard(self, _):
+        """Quick Save → Prompt: clipboard → auto-title + auto-categorize →
+        favorites.json, no dialog. Wired via callback= (submenu leaf)."""
         if self._busy:
             rumps.notification(self.t("notif_busy"), "Busy", self.t("msg_busy"))
             return
@@ -900,7 +947,19 @@ class App(rumps.App):
                 self.t("msg_copy_first"),
             )
             return
-        self._save_favorite_async(text)
+        self._save_favorite_async(text, auto=True)
+
+    def save_clipboard_clip(self, _):
+        """Quick Save → Clip: clipboard → clips.json verbatim, no LLM, no dialog."""
+        text = pyperclip.paste().strip()
+        if not text:
+            rumps.notification(
+                self.t("notif_empty"),
+                self.t("msg_empty_save"),
+                self.t("msg_copy_first"),
+            )
+            return
+        self._save_clip(text)
 
     @rumps.clicked(LBL_EDIT_ARCHIVE)
     def manage_favorites(self, _):
@@ -1170,19 +1229,7 @@ class App(rumps.App):
             if not body.strip():
                 self._console.clip_busy_done()
                 return
-            entry = {
-                "id": uuid.uuid4().hex,
-                "body": body,
-                "created_at": datetime.now(timezone.utc).isoformat(),
-            }
-            self._clips.append(entry)
-            self._persist_clips()
-            self._set_status("ok")
-            rumps.notification(
-                self.t("notif_complete"),
-                "Clip saved",
-                f"Stardate {stardate()}",
-            )
+            self._save_clip(body)
             self._console.clip_busy_done()
             self._console.close_clipboard_editor()
             return
@@ -1393,14 +1440,16 @@ class App(rumps.App):
             "  • Paste the refined version (⌘V)\n\n"
             "PROMPT ARCHIVE\n"
             "  • After refining, you'll be asked to commit it\n"
-            "  • Or 'Commit clipboard to archive' anytime\n"
+            "  • Or 'Quick Save → Prompt' anytime (auto title + category, no dialog)\n"
+            "  • 'Quick Save → Clip' stashes the clipboard verbatim (no title/category)\n"
             "  • Click any record in the Archive submenu to load it into the buffer\n"
             "  • 'Open Library…' for the full visual archive (search, copy, rename, delete)\n"
             "  • 'Edit archive' opens favorites.json — 'Re-sync archive' reloads after edits\n\n"
             "HOTKEYS (via macOS Shortcuts or any keybinder)\n"
             f"  Bind a hotkey to: touch {TRIGGERS_DIR}/open-library\n"
             f"  Or:               touch {TRIGGERS_DIR}/refine\n"
-            f"  Or:               touch {TRIGGERS_DIR}/save\n\n"
+            f"  Or:               touch {TRIGGERS_DIR}/save\n"
+            f"  Or:               touch {TRIGGERS_DIR}/save-clip\n\n"
             "STATUS GLYPHS\n"
             f"  {self.t('glyph_idle')}  standby\n"
             f"  {self.t('glyph_busy')}  transmitting\n"

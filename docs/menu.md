@@ -47,16 +47,20 @@ Reads the current clipboard, sends it to the active model with a "rewrite this r
 - If credentials for the active provider aren't on file → walks you through the provider's credential prompts (see [providers.md](providers.md)). Cancelling aborts the refine.
 - After a successful refine, prompts: **Save to archive?** Choosing **Commit** kicks off the auto-title + auto-categorize flow.
 
-### Commit clipboard to archive
+### Quick Save ▸  *(submenu)*
 
-Saves the **current clipboard verbatim** as a new prompt — no refine pass. Runs the same title/category flow as a post-refine save:
+Automatic, no-dialog saves of the current clipboard. Two leaves:
 
-1. Auto-generate a 5–8 word title via the active model.
-2. Auto-suggest a category from existing categories (or propose a new one).
-3. Show a category dialog pre-filled with the suggestion. Editable.
-4. Persist on confirm; cancel discards.
+| Leaf | Effect |
+|---|---|
+| **Prompt** | Saves the clipboard verbatim as a new prompt in `favorites.json`. Auto-generates a 5–8 word title and **auto-accepts the model's suggested category — no dialog**. If the category call fails or returns empty it falls back to **Uncategorized**. Two LLM calls (title + category); needs provider credentials. |
+| **Clip** | Saves the clipboard verbatim as a *clip* (`{id, body, created_at}` — no title, no category) in `clips.json`. No LLM call, no dialog — instant. |
 
-Useful for snapshotting prompts you wrote yourself, found online, or pasted from another tool.
+"Quick" means *automatic* — Prompt still does the title/category work behind the scenes, it just doesn't interrupt you. If the auto-picked category is wrong, fix it later via **MOVE** in the Console.
+
+Useful for snapshotting prompts you wrote yourself, found online, or pasted from another tool. Both leaves are bindable as global hotkeys (Hotkey Manager → MENU tab → **Quick Save: Prompt** / **Quick Save: Clip**) and via trigger files (`save` / `save-clip`).
+
+> Contrast with the Clipboard Editor's **SAVE TO LIBRARY** button, which *does* show the editable category dialog. Quick Save is the no-friction path; the editor is the considered one.
 
 ---
 
@@ -78,7 +82,7 @@ Quick-access list of every saved clip (small text snippets — no title, no cate
 
 **Clicking any item copies its body to the clipboard.** Below the items: **Manage clips…** opens the Console with the **CLIPS** view active.
 
-Clips are saved by the **SAVE CLIP** button in the Clipboard Editor (see [Open clipboard in editor](#open-clipboard-in-editor)). They never get auto-titled or auto-categorized — promote a clip to a full prompt from the Library window's clip view if you want that.
+Clips are saved by **Quick Save ▸ Clip** or the **SAVE CLIP** button in the Clipboard Editor (see [Open clipboard in editor](#open-clipboard-in-editor)). They never get auto-titled or auto-categorized — promote a clip to a full prompt from the Library window's clip view if you want that.
 
 ### Open Library…
 
@@ -195,7 +199,8 @@ For users wiring up Raycast / Karabiner / Hammerspoon / Alfred, BarPrompter also
 | Trigger filename | Action |
 |---|---|
 | `refine` | Same as **Refine copied prompt** |
-| `save` | Same as **Commit clipboard to archive** |
+| `save` | Same as **Quick Save ▸ Prompt** |
+| `save-clip` | Same as **Quick Save ▸ Clip** |
 | `open-library` | Same as **Open Library…** |
 | `create-prompt` | Same as **Create new prompt…** |
 
@@ -227,7 +232,8 @@ For anyone reading the source, here's where each menu item's logic lives in `pro
 |---|---|---|
 | Open clipboard in editor | `edit_clipboard` | Synchronous `rumps.Window`; no model call |
 | Refine copied prompt | `refine_prompt` → `_run` | Threaded; sets busy/ok glyph |
-| Commit clipboard to archive | `save_clipboard` → `_save_favorite_async` | Threaded title/category |
+| Quick Save ▸ Prompt | `save_clipboard` → `_save_favorite_async(auto=True)` | Threaded title/category; no dialog |
+| Quick Save ▸ Clip | `save_clipboard_clip` → `_save_clip` | Verbatim to `clips.json`; no LLM |
 | Prompt Archive ▸ \<item\> | `_make_copy_callback` | Closure per item |
 | Clips ▸ \<item\> | `_make_clip_copy_callback` | Closure per clip; copies body to clipboard |
 | Clips ▸ Manage clips… | `manage_clips` | Opens Library with `open_clips=True` |
