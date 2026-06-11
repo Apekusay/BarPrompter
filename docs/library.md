@@ -244,7 +244,7 @@ Two reasons:
 1. **Visual fidelity.** LCARS's signature elbow corners, color-banded sidebar, and pill buttons are trivial in CSS and miserable in AppKit.
 2. **Theme reuse.** The skin system relies on swapping a single body class to retheme the entire window. Doing that with native widgets would require a parallel widget tree per theme.
 
-The Python ↔ JS bridge is small: when the user clicks an action, JS calls `window.webkit.messageHandlers.barprompter.postMessage({...})`, which routes through `LCARSWindow.on_message` to the appropriate Python handler.
+The Python ↔ JS bridge is small: when the user clicks an action, JS calls `window.webkit.messageHandlers.console.postMessage({...})`, which routes through `ConsoleWindow.on_message` to the appropriate Python handler.
 
 ### What it can't do
 

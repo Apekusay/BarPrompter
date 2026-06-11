@@ -2,11 +2,9 @@
 Console window — a real Cocoa NSWindow + WKWebView that renders the prompt
 archive. The window itself is skin-agnostic; its default look is the LCARS
 skin, and any of the five skins can repaint it via a body class swap.
-(Module/symbol names still carry the historical `lcars` prefix — a rename
-is tracked separately.)
 
 Bridge:
-  JS → Python:  window.webkit.messageHandlers.lcars.postMessage({action, id})
+  JS → Python:  window.webkit.messageHandlers.console.postMessage({action, id})
   Python → JS:  webview.evaluateJavaScript_completionHandler_(js, None)
 """
 
@@ -1200,7 +1198,7 @@ let ACTIVE_CAT = "__all__";
 
 function send(action, payload) {
   try {
-    window.webkit.messageHandlers.lcars.postMessage(Object.assign({action}, payload || {}));
+    window.webkit.messageHandlers.console.postMessage(Object.assign({action}, payload || {}));
   } catch (e) { console.error("bridge fail", e); }
 }
 
@@ -2065,7 +2063,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeHotkeys();
 });
 
-window.lcarsLoad = function(payload) {
+window.consoleLoad = function(payload) {
   // Backward compat: if a bare array arrives, treat as favorites
   if (Array.isArray(payload)) {
     FAVORITES = payload;
@@ -2126,10 +2124,10 @@ class _Bridge(NSObject):
         try:
             self._cb(dict(message.body()))
         except Exception as e:
-            print(f"[lcars bridge] callback failed: {e}")
+            print(f"[console bridge] callback failed: {e}")
 
 
-class LCARSWindow:
+class ConsoleWindow:
     """Owns the NSWindow + WKWebView. Singleton-friendly: call .show() to
     create-or-bring-forward, .reload(favorites) to push new data."""
 
@@ -2242,7 +2240,7 @@ class LCARSWindow:
         config = WKWebViewConfiguration.alloc().init()
         ucc = WKUserContentController.alloc().init()
         bridge = _Bridge.alloc().initWithCallback_(self._on_message)
-        ucc.addScriptMessageHandler_name_(bridge, "lcars")
+        ucc.addScriptMessageHandler_name_(bridge, "console")
         config.setUserContentController_(ucc)
 
         webview = WKWebView.alloc().initWithFrame_configuration_(
@@ -2272,5 +2270,5 @@ class LCARSWindow:
         if self._webview is None or self._pending_data is None:
             return
         payload = json.dumps(self._pending_data)
-        js = f"if (window.lcarsLoad) {{ window.lcarsLoad({payload}); }}"
+        js = f"if (window.consoleLoad) {{ window.consoleLoad({payload}); }}"
         self._webview.evaluateJavaScript_completionHandler_(js, None)

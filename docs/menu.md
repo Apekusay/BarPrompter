@@ -231,7 +231,7 @@ For anyone reading the source, here's where each menu item's logic lives in `pro
 | Prompt Archive ▸ \<item\> | `_make_copy_callback` | Closure per item |
 | Clips ▸ \<item\> | `_make_clip_copy_callback` | Closure per clip; copies body to clipboard |
 | Clips ▸ Manage clips… | `manage_clips` | Opens Library with `open_clips=True` |
-| Open Library… | `open_library` → `LCARSWindow.show` | Reuses existing window |
+| Open Library… | `open_library` → `ConsoleWindow.show` | Reuses existing window |
 | Create new prompt… | `create_prompt` | Opens the Console with `auto_create=True` |
 | New category… | `new_category` | Single dialog |
 | Manage categories… | `manage_categories` → `_apply_category_command` | Parses `+ / r / d` mini-language |

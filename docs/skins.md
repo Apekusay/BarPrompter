@@ -27,7 +27,7 @@ BarPrompter ships five visual "skins" (themes) that change every user-facing sur
 
 LCARS is the default skin, and its look is the *base* — every other skin is implemented as a delta on top of the base markup (which defaults to the LCARS chrome).
 
-> **Important — where the LCARS look lives.** The HTML template's inline `<style>` block (in `lcars_window.py`) is **theme-agnostic structural CSS**: layout, the default chrome (elbows, side blocks, segment bars — which read as LCARS until a skin overrides them), default proportions. It is not "the LCARS theme." Every theme uses it, including LCARS. Anything that should change *only when the LCARS skin is active* (font sizes, padding, color tweaks specific to LCARS) belongs in `CSS_THEMES["lcars"]` scoped to `body.theme-lcars`, exactly like every other theme. Editing the base stylesheet to "make LCARS bigger" leaks into NES/BBS/Dark/Light unless they happen to override the same selector — don't rely on that. **Per-skin tweak → `CSS_THEMES["<skin>"]`. Cross-skin structural change → base stylesheet.**
+> **Important — where the LCARS look lives.** The HTML template's inline `<style>` block (in `console_window.py`) is **theme-agnostic structural CSS**: layout, the default chrome (elbows, side blocks, segment bars — which read as LCARS until a skin overrides them), default proportions. It is not "the LCARS theme." Every theme uses it, including LCARS. Anything that should change *only when the LCARS skin is active* (font sizes, padding, color tweaks specific to LCARS) belongs in `CSS_THEMES["lcars"]` scoped to `body.theme-lcars`, exactly like every other theme. Editing the base stylesheet to "make LCARS bigger" leaks into NES/BBS/Dark/Light unless they happen to override the same selector — don't rely on that. **Per-skin tweak → `CSS_THEMES["<skin>"]`. Cross-skin structural change → base stylesheet.**
 
 Switch from the menu bar: **Visual skin ▸ <theme name>**. The choice is persisted to `~/Library/Application Support/BarPrompter/settings.json` and restored on next launch.
 
@@ -49,7 +49,7 @@ Plus two helper APIs:
 - `t(theme_name, key, default="")` — string lookup with fallback to LCARS, then `default`. Used everywhere in `prompt_refiner.py` as `self.t("notif_complete")` etc.
 - `THEME_ORDER` / `DEFAULT_THEME` — controls menu order and the boot-time fallback.
 
-The Console always renders the **same base HTML markup**. The body element receives a `class="theme-<name>"` (set in `lcars_window.py` at line 1324), and the per-theme CSS uses that class as a scope to override colors, fonts, borders, and ornaments.
+The Console always renders the **same base HTML markup**. The body element receives a `class="theme-<name>"` (set in `console_window.py`), and the per-theme CSS uses that class as a scope to override colors, fonts, borders, and ornaments.
 
 ```html
 <body class="theme-bbs">  <!-- shared base markup, BBS visuals -->
@@ -115,7 +115,7 @@ If a key is missing for a theme, `t()` falls back to LCARS. This means **you don
 
 ## Per-skin styling: `CSS_THEMES`
 
-`CSS_THEMES[name]` is a string of CSS that gets **appended** after the base stylesheet (the inline `<style>` block of `lcars_window.py`'s HTML). Every rule must be scoped to `body.theme-<name>` so it only applies when that skin is active.
+`CSS_THEMES[name]` is a string of CSS that gets **appended** after the base stylesheet (the inline `<style>` block of `console_window.py`'s HTML). Every rule must be scoped to `body.theme-<name>` so it only applies when that skin is active.
 
 **This includes `CSS_THEMES["lcars"]`.** The base stylesheet is *structural* (layout, the default chrome, proportions) — it's not "the LCARS theme," even though its defaults read as LCARS. LCARS-only tweaks (font sizes, padding, color shifts that should not affect NES/BBS/Dark/Light) belong in `CSS_THEMES["lcars"]` scoped to `body.theme-lcars`, exactly like every other skin. The base only changes when the change is meant to apply *to every skin*.
 
@@ -124,7 +124,7 @@ Rule of thumb:
 | Wanted change | Where it goes |
 |---|---|
 | "Make the LCARS card titles bigger." | `CSS_THEMES["lcars"]` → `body.theme-lcars .panel-title { ... }` |
-| "Move the panel-head to two rows on every skin." | Base `<style>` block in `lcars_window.py` |
+| "Move the panel-head to two rows on every skin." | Base `<style>` block in `console_window.py` |
 | "Bump search input padding only when BBS is active." | `CSS_THEMES["bbs"]` → `body.theme-bbs .search-row input { ... }` |
 
 The skinned surfaces are:

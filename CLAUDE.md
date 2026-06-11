@@ -2,7 +2,7 @@
 
 ## Always kill-and-restart after changes
 
-After **any** edit to `prompt_refiner.py`, `lcars_window.py`, `themes.py`, or any other Python source in this project, immediately kill and restart the running app via launchd. Do not wait to be asked.
+After **any** edit to `prompt_refiner.py`, `console_window.py`, `themes.py`, or any other Python source in this project, immediately kill and restart the running app via launchd. Do not wait to be asked.
 
 ```bash
 launchctl unload ~/Library/LaunchAgents/com.barprompter.plist 2>&1

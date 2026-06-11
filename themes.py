@@ -384,7 +384,7 @@ def t(theme_name, key, default=""):
 
 CSS_THEMES = {}
 
-# LCARS-specific overrides. The BASE stylesheet in lcars_window.py is theme-agnostic
+# LCARS-specific overrides. The BASE stylesheet in console_window.py is theme-agnostic
 # structure (layout, colors, the default chrome — which reads as LCARS until a skin
 # overrides it). Per-skin font sizes / spacings live here, scoped to body.theme-lcars
 # so other themes are untouched. Mirrors the pattern used by CSS_THEMES["nes"], etc.

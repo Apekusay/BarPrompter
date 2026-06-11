@@ -27,7 +27,7 @@ import keyring
 import pyperclip
 import rumps
 
-from lcars_window import LCARSWindow
+from console_window import ConsoleWindow
 from themes import THEMES, THEME_ORDER, DEFAULT_THEME, t as _t
 from hotkeys import HotkeyManager, format_combo
 from providers import (
@@ -403,7 +403,7 @@ class App(rumps.App):
         self._client_provider = None
         self._favorites, self._categories = load_favorites()
         self._clips = load_clips()
-        self._lcars = LCARSWindow(on_message=self._handle_lcars_message, initial_theme=self._theme)
+        self._console = ConsoleWindow(on_message=self._handle_console_message, initial_theme=self._theme)
         self._rebuild_archive_menu()
         self._rebuild_clips_menu()
         self._register_menu_label_items()
@@ -515,7 +515,7 @@ class App(rumps.App):
         save_hotkeys(self._hotkeys_enabled, self._hotkey_bindings)
         self._refresh_menu_labels()
         # Refresh Library if it's open so the toggle UI updates.
-        self._lcars.reload(self._library_payload())
+        self._console.reload(self._library_payload())
         rumps.notification(
             self.t("notif_complete"),
             "Hotkeys " + ("enabled" if self._hotkeys_enabled else "disabled"),
@@ -616,7 +616,7 @@ class App(rumps.App):
         self._quit_item.title = self.t("quit")
         self._build_theme_menu()
         # Push to library window
-        self._lcars.set_theme(theme_key, window_title=self.t("window_title"))
+        self._console.set_theme(theme_key, window_title=self.t("window_title"))
         rumps.notification(
             self.t("notif_theme"),
             THEMES[theme_key]["name"],
@@ -668,7 +668,7 @@ class App(rumps.App):
         if hasattr(self, "_hotkey_mgr"):
             self._apply_all_hotkeys()
             self._refresh_menu_labels()
-        self._lcars.reload(self._library_payload())
+        self._console.reload(self._library_payload())
 
     def _persist_clips(self):
         save_clips(self._clips)
@@ -676,7 +676,7 @@ class App(rumps.App):
         if hasattr(self, "_hotkey_mgr"):
             self._apply_all_hotkeys()
             self._refresh_menu_labels()
-        self._lcars.reload(self._library_payload())
+        self._console.reload(self._library_payload())
 
     def _set_status(self, status_kind, reset=True):
         """status_kind: 'idle' | 'busy' | 'ok' — resolves to current theme glyph."""
@@ -804,7 +804,7 @@ class App(rumps.App):
         return _copy
 
     def manage_clips(self, _):
-        self._lcars.show(self._library_payload(), open_clips=True)
+        self._console.show(self._library_payload(), open_clips=True)
 
     def _save_favorite_async(self, body):
         if not self._ensure_client():
@@ -868,7 +868,7 @@ class App(rumps.App):
     @rumps.clicked(LBL_EDIT_CLIPBOARD)
     def edit_clipboard(self, _):
         current = pyperclip.paste()
-        self._lcars.show(
+        self._console.show(
             self._library_payload(),
             auto_edit_clip=True,
             clip_text=current,
@@ -921,7 +921,7 @@ class App(rumps.App):
         if hasattr(self, "_hotkey_mgr"):
             self._apply_all_hotkeys()
             self._refresh_menu_labels()
-        self._lcars.reload(self._library_payload())
+        self._console.reload(self._library_payload())
         rumps.notification(
             self.t("notif_resync"),
             f"{len(self._favorites)} record(s) / {len(self._categories)} categories",
@@ -1017,29 +1017,29 @@ class App(rumps.App):
 
     @rumps.clicked(LBL_OPEN_LIBRARY)
     def open_library(self, _):
-        self._lcars.show(self._library_payload())
+        self._console.show(self._library_payload())
 
     @rumps.clicked(LBL_CREATE_PROMPT)
     def create_prompt(self, _):
-        self._lcars.show(self._library_payload(), auto_create=True)
+        self._console.show(self._library_payload(), auto_create=True)
 
-    def _handle_lcars_message(self, msg):
+    def _handle_console_message(self, msg):
         action = msg.get("action")
         if action == "ready":
-            self._lcars.reload(self._library_payload())
-            if getattr(self._lcars, "_fire_create_on_ready", False):
-                self._lcars._fire_create_on_ready = False
-                self._lcars.fire_create_now()
-            queued_clip = getattr(self._lcars, "_fire_clip_on_ready", None)
+            self._console.reload(self._library_payload())
+            if getattr(self._console, "_fire_create_on_ready", False):
+                self._console._fire_create_on_ready = False
+                self._console.fire_create_now()
+            queued_clip = getattr(self._console, "_fire_clip_on_ready", None)
             if queued_clip is not None:
-                self._lcars._fire_clip_on_ready = None
-                self._lcars.open_clipboard_editor(queued_clip)
-            if getattr(self._lcars, "_fire_clips_on_ready", False):
-                self._lcars._fire_clips_on_ready = False
-                self._lcars._fire("if (window.openClipsView) window.openClipsView();")
-            if getattr(self._lcars, "_fire_hotkeys_on_ready", False):
-                self._lcars._fire_hotkeys_on_ready = False
-                self._lcars._fire("if (window.openHotkeyManager) window.openHotkeyManager();")
+                self._console._fire_clip_on_ready = None
+                self._console.open_clipboard_editor(queued_clip)
+            if getattr(self._console, "_fire_clips_on_ready", False):
+                self._console._fire_clips_on_ready = False
+                self._console._fire("if (window.openClipsView) window.openClipsView();")
+            if getattr(self._console, "_fire_hotkeys_on_ready", False):
+                self._console._fire_hotkeys_on_ready = False
+                self._console._fire("if (window.openHotkeyManager) window.openHotkeyManager();")
             return
         if action == "theme_changed":
             new_theme = msg.get("theme")
@@ -1135,12 +1135,12 @@ class App(rumps.App):
                 self.t("msg_clip_saved"),
                 self.t("msg_paste"),
             )
-            self._lcars.clip_busy_done("CLIPBOARD EDITOR — COPIED")
+            self._console.clip_busy_done("CLIPBOARD EDITOR — COPIED")
             return
         if action == "clip_refine":
             body = msg.get("body") or ""
             if not body.strip() or not self._ensure_client():
-                self._lcars.clip_busy_done()
+                self._console.clip_busy_done()
                 return
             def _work_refine():
                 prev_busy = self._busy
@@ -1148,10 +1148,10 @@ class App(rumps.App):
                 self._set_status("busy", reset=False)
                 try:
                     refined = self.refine(body)
-                    self._lcars.push_refinement(refined)
+                    self._console.push_refinement(refined)
                     self._set_status("ok")
                 except Exception as e:
-                    self._lcars.clip_busy_done()
+                    self._console.clip_busy_done()
                     rumps.notification(self.t("notif_fault"), "Refinement failed", str(e))
                 finally:
                     self._busy = prev_busy
@@ -1160,15 +1160,15 @@ class App(rumps.App):
         if action == "clip_save":
             body = msg.get("body") or ""
             if not body.strip():
-                self._lcars.clip_busy_done()
+                self._console.clip_busy_done()
                 return
-            self._lcars.close_clipboard_editor()
+            self._console.close_clipboard_editor()
             self._save_favorite_async(body)
             return
         if action == "clip_save_clip":
             body = msg.get("body") or ""
             if not body.strip():
-                self._lcars.clip_busy_done()
+                self._console.clip_busy_done()
                 return
             entry = {
                 "id": uuid.uuid4().hex,
@@ -1183,8 +1183,8 @@ class App(rumps.App):
                 "Clip saved",
                 f"Stardate {stardate()}",
             )
-            self._lcars.clip_busy_done()
-            self._lcars.close_clipboard_editor()
+            self._console.clip_busy_done()
+            self._console.close_clipboard_editor()
             return
         if action == "clip_copy":
             target_id = msg.get("id")
@@ -1230,7 +1230,7 @@ class App(rumps.App):
         if action == "creator_improve":
             body = msg.get("body") or ""
             if not body.strip() or not self._ensure_client():
-                self._lcars.creator_busy_done()
+                self._console.creator_busy_done()
                 return
             def _work_improve():
                 prev_busy = self._busy
@@ -1238,10 +1238,10 @@ class App(rumps.App):
                 self._set_status("busy", reset=False)
                 try:
                     improved = self.refine(body)
-                    self._lcars.push_creator_improvement(improved)
+                    self._console.push_creator_improvement(improved)
                     self._set_status("ok")
                 except Exception as e:
-                    self._lcars.creator_busy_done()
+                    self._console.creator_busy_done()
                     rumps.notification(self.t("notif_fault"), "Improvement failed", str(e))
                 finally:
                     self._busy = prev_busy
@@ -1270,14 +1270,14 @@ class App(rumps.App):
             mods = msg.get("mods") or []
             key = msg.get("key") or ""
             ok = self._hotkey_set(aid, mods, key)
-            self._lcars.reload(self._library_payload())
+            self._console.reload(self._library_payload())
             if ok:
                 rumps.notification(self.t("notif_complete"), "Hotkey bound", f"{format_combo(mods, key)}")
             return
         if action == "hotkey_unbind":
             aid = msg.get("action_id") or ""
             self._hotkey_unbind(aid)
-            self._lcars.reload(self._library_payload())
+            self._console.reload(self._library_payload())
             return
         if action == "hotkey_set_enabled":
             self._hotkeys_enabled = bool(msg.get("enabled", True))
@@ -1285,14 +1285,14 @@ class App(rumps.App):
             self._hotkey_mgr.set_enabled(self._hotkeys_enabled)
             save_hotkeys(self._hotkeys_enabled, self._hotkey_bindings)
             self._refresh_menu_labels()
-            self._lcars.reload(self._library_payload())
+            self._console.reload(self._library_payload())
             return
         if action == "hotkey_unbind_all":
             self._hotkey_mgr.unbind_all()
             self._hotkey_bindings = {}
             save_hotkeys(self._hotkeys_enabled, self._hotkey_bindings)
             self._refresh_menu_labels()
-            self._lcars.reload(self._library_payload())
+            self._console.reload(self._library_payload())
             return
         if action == "delete_category":
             name = (msg.get("name") or "").strip()
@@ -1381,7 +1381,7 @@ class App(rumps.App):
 
     @rumps.clicked(LBL_HOTKEYS)
     def show_hotkeys(self, _):
-        self._lcars.show(self._library_payload(), open_hotkeys=True)
+        self._console.show(self._library_payload(), open_hotkeys=True)
 
     @rumps.clicked(LBL_HELP)
     def show_help(self, _):
