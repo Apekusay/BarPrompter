@@ -86,7 +86,7 @@ For the full reference — data model, seed set, invariants — see [docs/refine
 
 When a refine completes you're prompted to save it to the archive. The app calls the model twice more (once for a 5–8 word title, once for a category suggestion) and shows you both. You can accept the suggested category, type a new one, or cancel and keep the refine off-archive.
 
-If a title or category call fails, the app falls back to the first line of the body and the **Uncategorized** bucket — refining itself never blocks on these auxiliary calls.
+If a title or category call fails, the app falls back to the first line of the body and the **General** bucket — refining itself never blocks on these auxiliary calls.
 
 ---
 
@@ -144,7 +144,7 @@ Anything saved goes into `favorites.json` as a list of `{id, title, body, catego
 ### Save flows
 
 - **Refine → Save** dialog (after every refine)
-- **Quick Save ▸ Prompt** — saves the clipboard as a prompt with an auto-generated title and auto-accepted category, no dialog (falls back to **Uncategorized** if the category call fails)
+- **Quick Save ▸ Prompt** — saves the clipboard as a prompt with an auto-generated title and auto-accepted category, no dialog (falls back to **General** if the category call fails)
 - **Quick Save ▸ Clip** — saves the clipboard verbatim as a clip (no title, no category, no LLM)
 - **Create new prompt…** — opens a dialog to type a fresh prompt body, then runs the same titling/categorizing flow
 
@@ -186,10 +186,13 @@ See [docs/library.md](docs/library.md#clips--frictionless-snippets) for the data
 
 ## Categories
 
-Categories are free-text tags. Defaults to **Uncategorized** if you skip the picker.
+Categories are free-text tags. Defaults to **General** if you skip the picker.
 
-- **New category…** — adds an empty category to the list (so it shows up in suggestion dropdowns even before any prompt uses it)
-- **Manage categories…** — rename or delete categories. Deleting a category moves its prompts to **Uncategorized**.
+**Menu bar → Manage categories…** opens the Console's category manager, where you can:
+
+- **Add** an empty category (so it shows up in suggestion dropdowns even before any prompt uses it)
+- **Rename** a category — every prompt with the old name is updated
+- **Delete** a category — its prompts move to **General**
 
 The model gets a list of your existing categories every time it's asked to suggest one, so it'll prefer reusing a category over inventing a new one. You can always override its suggestion in the save dialog.
 
@@ -223,7 +226,7 @@ BarPrompter has two hotkey paths: a built-in **Hotkey Manager** (recommended) an
 
 | Tab | Targets |
 |---|---|
-| **MENU** | Refine, Quick Save: Prompt, Quick Save: Clip, Open Clipboard As: Prompt, Open Clipboard As: Clip, Open Library, Create new prompt, New category, Manage categories, Re-sync archive |
+| **MENU** | Refine, Quick Save: Prompt, Quick Save: Clip, Open Clipboard As: Prompt, Open Clipboard As: Clip, Open Library, Create new prompt, Manage categories, Re-sync archive |
 | **PROMPTS** | Every saved prompt — pressing the combo copies the body to the clipboard |
 | **CLIPS** | Every saved clip — pressing the combo copies the body to the clipboard |
 

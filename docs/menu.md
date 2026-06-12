@@ -64,7 +64,7 @@ Automatic, no-dialog saves of the current clipboard. Two leaves:
 
 | Leaf | Effect |
 |---|---|
-| **Prompt** | Saves the clipboard verbatim as a new prompt in `favorites.json`. Auto-generates a 5–8 word title and **auto-accepts the model's suggested category — no dialog**. If the category call fails or returns empty it falls back to **Uncategorized**. Two LLM calls (title + category); needs provider credentials. |
+| **Prompt** | Saves the clipboard verbatim as a new prompt in `favorites.json`. Auto-generates a 5–8 word title and **auto-accepts the model's suggested category — no dialog**. If the category call fails or returns empty it falls back to **General**. Two LLM calls (title + category); needs provider credentials. |
 | **Clip** | Saves the clipboard verbatim as a *clip* (`{id, body, created_at}` — no title, no category) in `clips.json`. No LLM call, no dialog — instant. |
 
 "Quick" means *automatic* — Prompt still does the title/category work behind the scenes, it just doesn't interrupt you. If the auto-picked category is wrong, fix it later via **MOVE** in the Console.
@@ -118,25 +118,17 @@ The form has four buttons in the foot row:
 
 Equivalent to opening the library and clicking the "+ NEW PROMPT" pill, but skips a click.
 
-### New category…
-
-Adds an empty category. A simple dialog asks for the name; the new category appears in the **Prompt Archive** submenu and the Console sidebar even with zero prompts in it.
-
-If the name already exists, no-op (notification only).
-
 ### Manage categories…
 
-Bulk-edit categories via a single text-entry dialog. The dialog lists current categories with index numbers and accepts three commands:
+Opens the Console straight to its **Manage Categories** view, where categories are edited with real UI rather than a text-command dialog:
 
-| Command | Effect |
+| Action | Effect |
 |---|---|
-| `+ NEW_NAME` | Add a new category |
-| `r N NEW_NAME` | Rename category #N (every prompt with the old name is updated) |
-| `d N` | Delete category #N (every prompt in it moves to **General**) |
+| **Add** | Type a name in the add row — creates an empty category that appears in the **Prompt Archive** submenu and the Console sidebar even with zero prompts in it |
+| **Rename** | Inline rename — every prompt with the old name is updated |
+| **Delete** | Removes the category; every prompt in it moves to **General** |
 
-Apply runs the command and closes; **Done** dismisses without changes.
-
-> The Console window has a richer category editor (clickable rename/delete in the sidebar). This menu-bar dialog exists for keyboard-only workflows.
+The same view is reachable from the Console sidebar's **⚙ MANAGE CATEGORIES** button.
 
 ### Edit archive (TextEdit)…
 
@@ -252,8 +244,7 @@ For anyone reading the source, here's where each menu item's logic lives in `pro
 | Clips ▸ Manage clips… | `manage_clips` | Opens Library with `open_clips=True` |
 | Open Library… | `open_library` → `ConsoleWindow.show` | Reuses existing window |
 | Create new prompt… | `create_prompt` | Opens the Console with `auto_create=True` |
-| New category… | `new_category` | Single dialog |
-| Manage categories… | `manage_categories` → `_apply_category_command` | Parses `+ / r / d` mini-language |
+| Manage categories… | `manage_categories` | Opens Console with `open_categories=True`; add/rename/delete via `new_category` / `rename_category` / `delete_category` bridge actions |
 | Edit archive (TextEdit)… | `manage_favorites` | Shells `open -e` |
 | Re-sync archive | `reload_favorites` | Re-reads file, rebuilds menus |
 | Visual skin → \<theme\> | `_make_theme_callback` → `_set_theme` | Persists, repaints |

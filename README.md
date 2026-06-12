@@ -57,7 +57,7 @@ Every saved prompt lives under `~/Library/Application Support/BarPrompter/favori
 - **Open Library…** — the full-screen Console (Star Trek bridge UI under the default LCARS skin) with filter, copy, edit, rename, move, delete
 - **Edit archive (TextEdit)…** — raw JSON, then **Re-sync archive** to reload without restarting
 
-You can also create prompts from scratch (**Create new prompt…**) and manage categories (**New category…**, **Manage categories…**).
+You can also create prompts from scratch (**Create new prompt…**) and manage categories (**Manage categories…**, which opens the Console's category manager to add, rename, or delete them).
 
 **Clips** are a separate, friction-free snippet store: **Quick Save ▸ Clip** (or **SAVE CLIP** in the Clipboard Editor) stashes a text blob with no title or category. Browse them via **Menu bar → Clips ▸** or the **CLIPS** button in the Library sidebar. Promote any clip to a full prompt later if you change your mind.
 
