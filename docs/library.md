@@ -128,13 +128,13 @@ Title and category calls are **non-blocking for the refine itself** — they hap
 
 ### Menu bar submenu
 
-**Menu bar → Prompt Archive ▸** is the fastest way to browse. The submenu is grouped by category, with each category as a sub-submenu containing its prompts (newest first). Click any prompt → its body is copied to the clipboard, the menu glyph flashes "done," and the menu closes.
+**Menu bar → Prompts ▸** is the fastest way to browse. The submenu is grouped by category, with each category as a sub-submenu containing its prompts (newest first). Click any prompt → its body is copied to the clipboard, the menu glyph flashes "done," and the menu closes.
 
 The submenu rebuilds every time the favorites file changes. If you have hundreds of prompts, the menu can get unwieldy — that's when you want the Console window.
 
 ### Console window
 
-**Menu bar → Open Library…** opens the full WebView. See [the dedicated section below](#the-console-window).
+**Menu bar → Open Console** opens the full WebView. See [the dedicated section below](#the-console-window).
 
 ---
 
@@ -142,6 +142,7 @@ The submenu rebuilds every time the favorites file changes. If you have hundreds
 
 | Action | Where to do it |
 |---|---|
+| **Clone** a prompt | Console window → click **CLONE** on the panel — duplicates it as "… (COPY)" in the same category |
 | **Rename** a prompt | Console window → click **RENAME** on the panel, type new title, press Save |
 | **Edit** body text | Console window → click **EDIT** on the panel |
 | **Change category** | Console window → click **MOVE** on the panel; or hand-edit JSON |
@@ -207,7 +208,7 @@ Both calls are wrapped in `try/except` so a model failure (rate limit, network e
 
 ## The Console window
 
-A native NSWindow hosting a WebKit view, opened via **Menu bar → Open Library…**. Bridges to Python via `pyobjc` — clicking COPY, EDIT, RENAME, MOVE, DELETE in the WebView calls back into the running app. (Its default look is the LCARS skin; any of the five skins can repaint it.)
+A native NSWindow hosting a WebKit view, opened via **Menu bar → Open Console**. Bridges to Python via `pyobjc` — clicking LOAD, CLONE, EDIT, RENAME, MOVE, DELETE in the WebView calls back into the running app. (Its default look is the LCARS skin; any of the five skins can repaint it.)
 
 ### Layout
 
@@ -219,7 +220,7 @@ A native NSWindow hosting a WebKit view, opened via **Menu bar → Open Library�
 │          │ │ Refactor a Python class for clarity   │         │
 │ Code (4) │ │ ─────────────────────────────────────  │         │
 │ Writing  │ │ You are a senior Python engineer…     │         │
-│ Research │ │ [COPY] [EDIT] [RENAME] [MOVE] [DELETE] │         │
+│ Research │ │ [LOAD] [CLONE] [EDIT] [RENAME] [MOVE] [DELETE] │     │
 │          │ └────────────────────────────────────────┘         │
 │ b3       │ ┌─ 02 ──────────── [Writing] ──         ┐         │
 │ stat     │ │ Critique my essay for tone shifts     │         │
@@ -236,7 +237,7 @@ A native NSWindow hosting a WebKit view, opened via **Menu bar → Open Library�
   - Stardate (LCARS formatting of `created_at`)
   - Title
   - Body (truncated; full text in the EXPAND modal)
-  - Action pills (COPY, EDIT, RENAME, MOVE, DELETE)
+  - Action pills (LOAD, CLONE, EDIT, RENAME, MOVE, DELETE)
 - **Modals** — overlays for EXPAND (full body view), help, and hotkey setup. Closing returns you to the panel grid.
 
 ### Why a WebView?
@@ -300,12 +301,13 @@ No LLM calls. No dialog. No retention cap — clips live until you delete them.
 
 Two surfaces:
 
-1. **Menu bar → Clips ▸** — newest-first list of `NN ▸ <first 60 chars>` items. Click an item to copy its body to the clipboard. The `Manage clips…` entry at the bottom opens the Library with the clips view active.
-2. **Console window → CLIPS sidebar button** — toggles into the clips view. Each clip renders as a panel card with its body shown in full and four action pills:
+1. **Menu bar → Clips ▸** — newest-first list of `NN ▸ <first 60 chars>` items. Click an item to copy its body to the clipboard. The `Manage clips…` entry at the bottom opens the Console with the clips view active.
+2. **Console window → CLIPS sidebar button** — toggles into the clips view. Each clip renders as a panel card with its body shown in full and five action pills:
 
    | Pill | Effect |
    |---|---|
-   | **COPY** | Push body to clipboard. |
+   | **LOAD** | Push body to clipboard. |
+   | **CLONE** | Duplicate the clip in place. |
    | **EDIT** | Open the in-place body editor. SAVE persists, CANCEL discards. |
    | **PROMOTE** | Convert this clip into a full prompt — removes it from `clips.json` and routes the body through the standard auto-title + auto-categorize save flow. |
    | **DELETE** | Confirm + remove from `clips.json`. |

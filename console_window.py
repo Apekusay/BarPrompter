@@ -147,13 +147,33 @@ body {
   align-items: center;
   justify-content: flex-end;
 }
-.b1 { background: var(--orange); flex: 0.5; min-height: 0; }
+.b1 { background: var(--orange); flex: 0.5; min-height: 32px; justify-content: space-between; gap: 8px; }
 .b2 { background: var(--lavender); flex: 0.6; }
 .b3 { background: var(--tan); flex: 0 0 auto; min-height: 64px; }
 .b4 { background: var(--blue-ice); flex: 0.6; }
 .b5 { background: var(--gold); flex: 1.4; }
 .b6 { background: var(--peach); flex: 0.6; }
-.bottom-spacer { flex: 0.4; background: var(--purple); border-radius: 0 10px 10px 0; }
+.bottom-spacer {
+  flex: 0.4;
+  background: var(--purple);
+  border-radius: 0 10px 10px 0;
+  border: none;
+  cursor: pointer;
+  color: var(--white);
+  font-family: var(--font);
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 6px 12px;
+  text-align: right;
+  transition: background 0.12s, color 0.12s;
+}
+.bottom-spacer:hover { background: var(--violet); color: var(--black); }
 
 .cat-list {
   display: flex;
@@ -413,12 +433,13 @@ body {
 #theme-select {
   background: var(--purple);
   color: var(--white);
-  border: 2px solid var(--orange);
-  border-radius: 0 14px 14px 0;
-  padding: 4px 10px;
+  border: 2px solid var(--black);
+  border-radius: 8px;
+  padding: 3px 6px;
   font-family: var(--font);
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
   outline: none;
@@ -936,6 +957,8 @@ body {
 .pill--alert:hover { background: #ff7777; }
 .pill--gold   { background: var(--gold); }
 .pill--gold:hover { background: var(--white); }
+.pill--clone  { background: var(--peach); }
+.pill--clone:hover { background: var(--gold); }
 
 /* ── BOTTOM BAR ── */
 .bottom-bar {
@@ -987,10 +1010,20 @@ body {
 
   <div class="body">
     <aside class="sidebar">
-      <div class="block b1">ARCHIVE</div>
+      <div class="block b1">
+        <select id="theme-select" onchange="changeTheme(this.value)" title="Visual skin">
+          <option value="lcars">LCARS</option>
+          <option value="nes">NES</option>
+          <option value="bbs">BBS</option>
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+        <span>CONSOLE</span>
+      </div>
       <div class="stat stat--split">
-        <span class="stat-col"><span class="stat-num" id="count-prompts">0</span><br>PROMPTS</span>
-        <span class="stat-col"><span class="stat-num" id="count-clips">0</span><br>CLIPS</span>
+        <span class="stat-col"><span class="stat-num" id="count-prompts">0</span><br>PRO</span>
+        <span class="stat-col"><span class="stat-num" id="count-refiners">0</span><br>REF</span>
+        <span class="stat-col"><span class="stat-num" id="count-clips">0</span><br>CLP</span>
       </div>
       <button class="cat-btn cat-btn--clips" id="clips-btn" onclick="openClipsView()">✂ CLIPS <span class="cat-chip-count" id="clips-count">00</span></button>
       <button class="cat-btn cat-btn--refiners" id="refiners-btn" onclick="openRefinersView()">⌬ REFINERS <span class="cat-chip-count" id="refiners-count">00</span></button>
@@ -1000,7 +1033,7 @@ body {
         <button class="cat-btn cat-btn--alt" onclick="manageCats()">⚙ MANAGE CATEGORIES</button>
         <button class="cat-btn cat-btn--hotkey" onclick="showHotkeys()">⌘ HOTKEYS</button>
       </div>
-      <div class="bottom-spacer"></div>
+      <button class="bottom-spacer" id="help-btn" onclick="showHelp()" title="How BarPrompter works">❔ HELP</button>
     </aside>
 
     <main class="main">
@@ -1010,13 +1043,6 @@ body {
           <button class="pill pill--gold header-newprompt" onclick="startCreate()">＋ NEW PROMPT</button>
         </div>
         <div class="header-right">
-          <select id="theme-select" onchange="changeTheme(this.value)" title="Visual skin">
-            <option value="lcars">LCARS</option>
-            <option value="nes">NES</option>
-            <option value="bbs">BBS</option>
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-          </select>
           <div class="subtitle" id="stardate">STARDATE __PLACEHOLDER__</div>
         </div>
       </div>
@@ -1174,7 +1200,7 @@ body {
         <p>Paste exactly one into the shell script action:</p>
 
         <div class="copy-row">
-          <pre id="cmd-open">touch "$HOME/Library/Application Support/BarPrompter/triggers/open-library"</pre>
+          <pre id="cmd-open">touch "$HOME/Library/Application Support/BarPrompter/triggers/open-console"</pre>
           <button class="copy-mini" onclick="copyCmd('cmd-open', this)">COPY</button>
         </div>
         <p style="margin-top:-8px;color:var(--blue-ice);font-size:0.8rem;">↑ Open the Console window</p>
@@ -1201,10 +1227,62 @@ body {
         <p>BarPrompter polls the <code>triggers/</code> folder every 500ms. Creating a file with one of the names above fires the action; the file is deleted immediately. Any tool that runs a shell command can act as the source — Shortcuts, Raycast, Alfred, Karabiner, Hammerspoon.</p>
 
         <h3>Test from terminal</h3>
-        <pre>touch ~/Library/Application\ Support/BarPrompter/triggers/open-library</pre>
+        <pre>touch ~/Library/Application\ Support/BarPrompter/triggers/open-console</pre>
       </div>
       <div class="modal-foot">
         <button class="pill" onclick="closeHotkeys()">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelp()">
+    <div class="modal">
+      <div class="modal-head">
+        <span><span id="help-title">❔ OPERATIONS BRIEFING</span> — STARDATE <span id="help-stardate">—</span></span>
+        <button class="copy-mini" onclick="closeHelp()">CLOSE</button>
+      </div>
+      <div class="modal-body">
+        <p>BarPrompter lives in your menu bar (the <strong>◣</strong> icon). It refines rough prompts with an LLM and keeps a searchable archive of the ones worth reusing. Everything below is also reachable from that menu.</p>
+
+        <h3>The 30-second loop</h3>
+        <ol>
+          <li>Copy any rough prompt (<kbd>⌘C</kbd>).</li>
+          <li>Menu bar <strong>◣ → Refine copied prompt → </strong>pick a refiner.</li>
+          <li>Paste the polished version (<kbd>⌘V</kbd>).</li>
+          <li>When asked, commit it to the archive — or skip it.</li>
+        </ol>
+
+        <h3>Refiners</h3>
+        <p>A refiner is a saved persona (a system prompt) that rewrites your text. You can keep several — a concise rewriter, a PRD author, a doc writer — and mark one as the <strong>default</strong> that bare hotkeys and triggers use.</p>
+        <ul>
+          <li>Manage them in the <strong>⌬ REFINERS</strong> view (left sidebar): create, clone, edit, set default, delete.</li>
+          <li>The menu's <strong>Refine copied prompt</strong> submenu lists every refiner by name.</li>
+        </ul>
+
+        <h3>Saving — prompts vs. clips</h3>
+        <ul>
+          <li><strong>Prompts</strong> are titled, categorized archive records. <strong>Quick Save → Prompt</strong> auto-titles and files one with no dialog; <strong>＋ NEW PROMPT</strong> here opens the full editor (with an <strong>IMPROVE</strong> button that runs the default refiner).</li>
+          <li><strong>Clips</strong> (<strong>✂ CLIPS</strong>) are verbatim clipboard stashes — no title, no LLM. Promote a clip to a full prompt anytime.</li>
+        </ul>
+
+        <h3>Working in this Console</h3>
+        <ul>
+          <li><strong>Filter archive…</strong> searches titles and bodies live.</li>
+          <li>The sidebar lists categories with counts; click one to filter, or <strong>ALL PROMPTS</strong> to clear.</li>
+          <li>Each record: <strong>LOAD</strong> (copy to clipboard), <strong>CLONE</strong>, <strong>EDIT</strong>, <strong>RENAME</strong>, <strong>MOVE</strong> (change category), <strong>DELETE</strong>.</li>
+          <li><strong>⚙ MANAGE CATEGORIES</strong> to add, rename, or delete categories (deleting moves its prompts to General).</li>
+          <li>The skin dropdown (top-left) repaints everything — LCARS, NES, BBS, Dark, Light.</li>
+        </ul>
+
+        <h3>Hotkeys &amp; automation</h3>
+        <p>Open <strong>⌘ HOTKEYS</strong> to bind any menu action, prompt, or clip to a system-wide key combo. Under the hood, BarPrompter watches a <code>triggers/</code> folder — so Shortcuts, Raycast, Alfred, Karabiner, or a plain <code>touch</code> can fire actions too. The Hotkey Manager has the full setup walkthrough.</p>
+        <div id="help-hotkeys"></div>
+
+        <h3>Status glyphs</h3>
+        <p>The menu bar icon reflects state: <strong id="help-glyph-idle">◣</strong> standby · <strong id="help-glyph-busy">◢</strong> transmitting · <strong id="help-glyph-ok">◤</strong> acknowledged.</p>
+      </div>
+      <div class="modal-foot">
+        <button class="pill" onclick="closeHelp()">DONE</button>
       </div>
     </div>
   </div>
@@ -1235,6 +1313,8 @@ let HK_SELECTED = null;      // action_id
 let HK_PENDING = null;       // {mods, key} captured but not yet saved
 let FILTER = "";
 let ACTIVE_CAT = "__all__";
+let GLYPHS = {idle: "◣", busy: "◢", ok: "◤"};
+let HELP_TITLE = "OPERATIONS BRIEFING";
 
 function send(action, payload) {
   try {
@@ -1316,6 +1396,8 @@ function render() {
   );
   const cp = document.getElementById("count-prompts");
   if (cp) cp.textContent = String(FAVORITES.length).padStart(2, "0");
+  const cr = document.getElementById("count-refiners");
+  if (cr) cr.textContent = String(REFINERS.length).padStart(2, "0");
   const cc = document.getElementById("count-clips");
   if (cc) cc.textContent = String(CLIPS.length).padStart(2, "0");
 
@@ -1349,7 +1431,8 @@ function render() {
           </div>
           <div class="panel-row panel-row--actions" onclick="event.stopPropagation()">
             <span class="panel-actions">
-              <button class="pill" onclick="copyItem('${item.id}', event)">COPY</button>
+              <button class="pill" onclick="copyItem('${item.id}', event)">LOAD</button>
+              <button class="pill pill--clone" onclick="cloneItem('${item.id}', event)">CLONE</button>
               <button class="pill pill--gold" onclick="startEdit('${item.id}', event)">EDIT</button>
               <button class="pill pill--violet" onclick="rename('${item.id}', event)">RENAME</button>
               <button class="pill pill--blue" onclick="moveItem('${item.id}', event)">MOVE</button>
@@ -1388,6 +1471,8 @@ function renderClips() {
   const list = document.getElementById("list");
   const cp = document.getElementById("count-prompts");
   if (cp) cp.textContent = String(FAVORITES.length).padStart(2, "0");
+  const cr = document.getElementById("count-refiners");
+  if (cr) cr.textContent = String(REFINERS.length).padStart(2, "0");
   const cc = document.getElementById("count-clips");
   if (cc) cc.textContent = String(CLIPS.length).padStart(2, "0");
   let pool = CLIPS.slice();
@@ -1414,7 +1499,8 @@ function renderClips() {
           </div>
           <div class="panel-row panel-row--actions">
             <span class="panel-actions">
-              <button class="pill" onclick="clipCopyItem('${clip.id}')">COPY</button>
+              <button class="pill" onclick="clipCopyItem('${clip.id}')">LOAD</button>
+              <button class="pill pill--clone" onclick="clipClone('${clip.id}')">CLONE</button>
               <button class="pill pill--gold" onclick="clipStartEdit('${clip.id}')">EDIT</button>
               <button class="pill pill--violet" onclick="clipPromote('${clip.id}')">PROMOTE</button>
               <button class="pill pill--alert" onclick="clipDelete('${clip.id}')">DELETE</button>
@@ -1446,6 +1532,10 @@ function clipDelete(id) {
 
 function clipPromote(id) {
   send("clip_promote", {id});
+}
+
+function clipClone(id) {
+  send("clip_clone", {id});
 }
 
 function clipStartEdit(id) {
@@ -1516,6 +1606,7 @@ function renderRefiners() {
           </div>
           <div class="panel-row panel-row--actions" onclick="event.stopPropagation()">
             <span class="panel-actions">
+              <button class="pill pill--clone" onclick="refinerClone('${r.id}')">CLONE</button>
               <button class="pill pill--gold" onclick="startRefiner('${r.id}')">EDIT</button>
               ${setDefaultBtn}
               <button class="pill pill--alert" onclick="refinerDelete('${r.id}')">DELETE</button>
@@ -1541,6 +1632,10 @@ function refinerDelete(id) {
 
 function refinerSetDefault(id) {
   send("refiner_set_default", {id});
+}
+
+function refinerClone(id) {
+  send("refiner_clone", {id});
 }
 
 window.startRefiner = function(id) {
@@ -1904,6 +1999,11 @@ function copyItem(id, ev) {
   send("copy", {id});
 }
 
+function cloneItem(id, ev) {
+  if (ev) ev.stopPropagation();
+  send("clone", {id});
+}
+
 function rename(id, ev) {
   if (ev) ev.stopPropagation();
   const item = FAVORITES.find(x => x.id === id);
@@ -1922,6 +2022,48 @@ document.getElementById("search").addEventListener("input", (e) => {
   FILTER = e.target.value;
   render();
 });
+
+window.showHelp = function() {
+  const sd = document.getElementById("help-stardate");
+  if (sd) sd.textContent = todayStardate();
+  const ht = document.getElementById("help-title");
+  if (ht) ht.textContent = HELP_TITLE;
+  const gi = document.getElementById("help-glyph-idle");
+  const gb = document.getElementById("help-glyph-busy");
+  const go = document.getElementById("help-glyph-ok");
+  if (gi) gi.textContent = GLYPHS.idle || "◣";
+  if (gb) gb.textContent = GLYPHS.busy || "◢";
+  if (go) go.textContent = GLYPHS.ok || "◤";
+  renderHelpHotkeys();
+  document.getElementById("help-modal").classList.add("open");
+};
+
+function renderHelpHotkeys() {
+  const wrap = document.getElementById("help-hotkeys");
+  if (!wrap) return;
+  const entries = Object.keys(HOTKEYS)
+    .map(aid => ({aid, b: HOTKEYS[aid]}))
+    .filter(x => x.b && x.b.mods && x.b.key)
+    .map(x => ({label: hkLabelForAction(x.aid), combo: hkComboFmt(x.b.mods, x.b.key)}))
+    .sort((a, b) => a.label.toLowerCase().localeCompare(b.label.toLowerCase()));
+  if (!HOTKEYS_ENABLED) {
+    wrap.innerHTML = '<p style="color:var(--blue-ice);">Hotkeys are currently <strong>OFF</strong>' +
+      (entries.length ? ' — ' + entries.length + ' binding(s) saved but inactive.' : '.') +
+      ' Toggle them on in the Hotkey Manager.</p>';
+    return;
+  }
+  if (!entries.length) {
+    wrap.innerHTML = '<p style="color:var(--blue-ice);">No hotkeys are bound yet. Open <strong>⌘ HOTKEYS</strong> to set one up.</p>';
+    return;
+  }
+  wrap.innerHTML = '<p>Currently bound:</p><ul>' +
+    entries.map(e => '<li><kbd>' + escapeHtml(e.combo) + '</kbd> — ' + escapeHtml(e.label) + '</li>').join("") +
+    '</ul>';
+}
+
+function closeHelp() {
+  document.getElementById("help-modal").classList.remove("open");
+}
 
 function showHotkeys() { openHotkeyManager(); }
 
@@ -2211,7 +2353,7 @@ function copyCmd(id, btn) {
 }
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeHotkeys();
+  if (e.key === "Escape") { closeHotkeys(); closeHelp(); }
 });
 
 window.consoleLoad = function(payload) {
@@ -2228,6 +2370,8 @@ window.consoleLoad = function(payload) {
     HOTKEYS = payload.hotkeys || {};
     if (typeof payload.hotkeys_enabled === "boolean") HOTKEYS_ENABLED = payload.hotkeys_enabled;
     if (Array.isArray(payload.menu_targets)) MENU_TARGETS = payload.menu_targets;
+    if (payload.glyphs && typeof payload.glyphs === "object") GLYPHS = payload.glyphs;
+    if (typeof payload.help_title === "string" && payload.help_title) HELP_TITLE = payload.help_title;
     if (payload.theme) {
       applyTheme(payload.theme);
     }
@@ -2236,6 +2380,8 @@ window.consoleLoad = function(payload) {
   if (window.hkRefreshIfOpen) hkRefreshIfOpen();
   const cm = document.getElementById("cat-manager");
   if (cm && cm.classList.contains("open")) renderCatRows();
+  const hm = document.getElementById("help-modal");
+  if (hm && hm.classList.contains("open")) renderHelpHotkeys();
 };
 
 function applyTheme(name) {
@@ -2296,9 +2442,10 @@ class ConsoleWindow:
         self._fire_hotkeys_on_ready = False
         self._fire_refiners_on_ready = False
         self._fire_categories_on_ready = False
+        self._fire_help_on_ready = False
         self._initial_theme = initial_theme
 
-    def show(self, payload, auto_create=False, create_text=None, auto_edit_clip=False, clip_text=None, open_clips=False, open_hotkeys=False, open_refiners=False, open_categories=False):
+    def show(self, payload, auto_create=False, create_text=None, auto_edit_clip=False, clip_text=None, open_clips=False, open_hotkeys=False, open_refiners=False, open_categories=False, open_help=False):
         first_build = self._window is None
         if first_build:
             self._build()
@@ -2338,6 +2485,11 @@ class ConsoleWindow:
                 self._fire_categories_on_ready = True
             else:
                 self._fire("if (window.openCatManager) window.openCatManager();")
+        if open_help:
+            if first_build:
+                self._fire_help_on_ready = True
+            else:
+                self._fire("if (window.showHelp) window.showHelp();")
 
     def open_clipboard_editor(self, text):
         self._fire(f"if (window.startClipboardEditor) window.startClipboardEditor({json.dumps(text)});")

@@ -76,7 +76,7 @@ A "refine" is a single round-trip to your selected model: your copied text is th
 - **Documentation** — reshapes your text into a prompt for technical docs
 - **PRD/ERD** — reshapes it into a prompt for a Product Requirements Doc and/or an Entity-Relationship Diagram
 
-Manage them from the same submenu's **Manage refiners…** entry (or the **⌬ REFINERS** button in the Console sidebar): add your own, edit bodies, or change which one is the default. The default is what the refine **hotkey**, the `refine` **trigger file**, and the Console **REFINE** / **IMPROVE** buttons use.
+Manage them from the same submenu's **Manage refiners…** entry (or the **⌬ REFINERS** button in the Console sidebar): add your own, clone or edit bodies, or change which one is the default. The default is what the refine **hotkey**, the `refine` **trigger file**, and the Console **REFINE** / **IMPROVE** buttons use.
 
 For the full reference — data model, seed set, invariants — see [docs/refiners.md](docs/refiners.md).
 
@@ -139,7 +139,7 @@ Anything saved goes into `favorites.json` as a list of `{id, title, body, catego
 
 ### Menu bar submenu
 
-**Prompt Archive ▸** lists categories, then prompts within each, newest first. Clicking a prompt copies its body to the clipboard and flashes the done glyph.
+**Prompts ▸** lists categories, then prompts within each, newest first. Clicking a prompt copies its body to the clipboard and flashes the done glyph.
 
 ### Save flows
 
@@ -151,7 +151,7 @@ Anything saved goes into `favorites.json` as a list of `{id, title, body, catego
 ### Editing
 
 - **Edit archive (TextEdit)…** opens `favorites.json` in TextEdit. Save the file, then click **Re-sync archive** to pick up the changes — no app restart needed.
-- The Console window has inline **RENAME** / **DELETE** controls per entry.
+- The Console window has inline **CLONE** / **RENAME** / **DELETE** controls per entry.
 
 If `favorites.json` ever becomes malformed, BarPrompter renames it to `favorites.corrupt.json` and starts fresh rather than crashing. You can recover by copy-pasting the readable parts back into a new `favorites.json` and clicking **Re-sync archive**.
 
@@ -159,9 +159,10 @@ If `favorites.json` ever becomes malformed, BarPrompter renames it to `favorites
 
 ## Console window
 
-**Open Library…** opens the Console — a full-color WebKit window that, under its default LCARS skin, is styled after the Star Trek: TNG bridge interface — orange elbow, color-banded sidebar, panel cards. Each panel has:
+**Open Console** opens the Console — a full-color WebKit window that, under its default LCARS skin, is styled after the Star Trek: TNG bridge interface — orange elbow, color-banded sidebar, panel cards. Each panel has:
 
-- **COPY** — push the body to clipboard
+- **LOAD** — push the body to clipboard
+- **CLONE** — duplicate the prompt (titled "… (COPY)") in the same category
 - **EDIT** — edit body in place
 - **RENAME** — edit title in place
 - **MOVE** — change the prompt's category
@@ -177,8 +178,8 @@ The window also re-renders when you change theme — every skin restyles the sam
 A **clip** is a text snippet with no title and no category — saved in `clips.json` next to `favorites.json`. Use clips for "I just want to stash this somewhere" without going through the prompt save flow.
 
 - **Save**: **Menu bar → Quick Save ▸ Clip** stashes the current clipboard instantly; or **Menu bar → Open Clipboard As ▸ Clip** to review/edit the text first, then click **SAVE CLIP**.
-- **Browse**: **Menu bar → Clips ▸** (click an item to copy), or the **CLIPS** button in the Library sidebar.
-- **Edit / Promote / Delete**: from the Library's clips view. **PROMOTE** runs the auto-title + auto-categorize flow and turns the clip into a full prompt.
+- **Browse**: **Menu bar → Clips ▸** (click an item to copy), or the **✂ CLIPS** button in the Console sidebar.
+- **Load / Clone / Edit / Promote / Delete**: from the Console's clips view. **PROMOTE** runs the auto-title + auto-categorize flow and turns the clip into a full prompt.
 
 See [docs/library.md](docs/library.md#clips--frictionless-snippets) for the data model.
 
@@ -226,7 +227,7 @@ BarPrompter has two hotkey paths: a built-in **Hotkey Manager** (recommended) an
 
 | Tab | Targets |
 |---|---|
-| **MENU** | Refine, Quick Save: Prompt, Quick Save: Clip, Open Clipboard As: Prompt, Open Clipboard As: Clip, Open Library, Create new prompt, Manage categories, Re-sync archive |
+| **MENU** | Refine, Quick Save: Prompt, Quick Save: Clip, Open Clipboard As: Prompt, Open Clipboard As: Clip, Open Console, Create new prompt, Manage categories, Re-sync archive |
 | **PROMPTS** | Every saved prompt — pressing the combo copies the body to the clipboard |
 | **CLIPS** | Every saved clip — pressing the combo copies the body to the clipboard |
 
@@ -255,7 +256,7 @@ For external tools, BarPrompter also watches a folder every 500ms for "trigger f
 | `triggers/refine` | Run **Refine copied prompt** |
 | `triggers/save` | Run **Quick Save ▸ Prompt** |
 | `triggers/save-clip` | Run **Quick Save ▸ Clip** |
-| `triggers/open-library` | Open the Console window |
+| `triggers/open-console` | Open the Console window |
 | `triggers/create-prompt` | Open the **Create new prompt…** dialog |
 
 Trigger files are deleted as soon as they're processed.

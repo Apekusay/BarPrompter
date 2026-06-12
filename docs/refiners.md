@@ -129,6 +129,7 @@ The sidebar **⌬ REFINERS** button (below **✂ CLIPS**) opens a list of every 
 | Button | Effect |
 |---|---|
 | **(row click)** | Expands the row to show the full body. |
+| **CLONE** | Duplicates the refiner as "… (COPY)"; the copy is never the default. |
 | **EDIT** | Opens the builder pre-filled with that refiner. |
 | **SET DEFAULT** | Makes this refiner the default (hidden on the one that already is). |
 | **DELETE** | Removes it (with a confirm). Blocked if it's the last refiner. |

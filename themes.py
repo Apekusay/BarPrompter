@@ -484,7 +484,7 @@ body.theme-nes .block.b5 { background: #00a800; color: #fff; }
 body.theme-nes .stat-num {
   font-family: "Press Start 2P", monospace;
   color: #ffa800;
-  font-size: 2.8rem;
+  font-size: 1.4rem;
 }
 body.theme-nes .cat-chip {
   border-radius: 0;
@@ -714,6 +714,7 @@ body.theme-bbs .pill {
   background: transparent; color: #FFFF55;
   border: 1px solid #FFFF55; text-transform: none; letter-spacing: 0;
 }
+body.theme-bbs .panel-head .panel-actions .pill { border-radius: 0; }
 body.theme-bbs .pill:hover { background: #FFFF55; color: #000; transform: none; }
 body.theme-bbs .pill--violet { color: #FF55FF; border-color: #FF55FF; }
 body.theme-bbs .pill--violet:hover { background: #FF55FF; color: #000; }

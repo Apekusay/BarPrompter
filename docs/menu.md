@@ -79,7 +79,7 @@ Useful for snapshotting prompts you wrote yourself, found online, or pasted from
 
 The archive is the prompt library — a flat list of `{id, title, body, category, created_at}` records persisted to `~/Library/Application Support/BarPrompter/favorites.json`. See [library.md](library.md) for the data model.
 
-### Prompt Archive ▸  *(submenu)*
+### Prompts ▸  *(submenu)*
 
 Read-only browse view of every saved prompt, grouped by category. Each category sub-submenu is labeled `Category [NN]` (count, zero-padded). Items inside are listed newest-first as `NN ▸ Title`.
 
@@ -93,11 +93,11 @@ Quick-access list of every saved clip (small text snippets — no title, no cate
 
 **Clicking any item copies its body to the clipboard.** Below the items: **Manage clips…** opens the Console with the **CLIPS** view active.
 
-Clips are saved by **Quick Save ▸ Clip** or the **SAVE CLIP** button in the Clipboard Editor (see [Open Clipboard As](#open-clipboard-as--submenu)). They never get auto-titled or auto-categorized — promote a clip to a full prompt from the Library window's clip view if you want that.
+Clips are saved by **Quick Save ▸ Clip** or the **SAVE CLIP** button in the Clipboard Editor (see [Open Clipboard As](#open-clipboard-as--submenu)). They never get auto-titled or auto-categorized — promote a clip to a full prompt from the Console window's clip view if you want that.
 
-### Open Library…
+### Open Console
 
-Opens the full WebKit archive window. See [library.md § The Console window](library.md#the-console-window) for layout and the COPY / EDIT / RENAME / MOVE / DELETE actions inside.
+Opens the full WebKit archive window. See [library.md § The Console window](library.md#the-console-window) for layout and the LOAD / CLONE / EDIT / RENAME / MOVE / DELETE actions inside.
 
 The window is a single shared instance — re-opening doesn't spawn a new window, it just brings the existing one to front and re-syncs.
 
@@ -124,7 +124,7 @@ Opens the Console straight to its **Manage Categories** view, where categories a
 
 | Action | Effect |
 |---|---|
-| **Add** | Type a name in the add row — creates an empty category that appears in the **Prompt Archive** submenu and the Console sidebar even with zero prompts in it |
+| **Add** | Type a name in the add row — creates an empty category that appears in the **Prompts** submenu and the Console sidebar even with zero prompts in it |
 | **Rename** | Inline rename — every prompt with the old name is updated |
 | **Delete** | Removes the category; every prompt in it moves to **General** |
 
@@ -140,7 +140,7 @@ If the file doesn't exist yet, it's written first so TextEdit has something to o
 
 Re-reads `favorites.json` and refreshes:
 
-- The **Prompt Archive** submenu
+- The **Prompts** submenu
 - Any open Console window
 
 No app restart needed. If the file is malformed, the corrupt copy is quarantined to `favorites.corrupt.json` and a fresh empty archive is initialized — see [library.md § Corruption recovery](library.md#corruption-recovery).
@@ -187,7 +187,7 @@ See [providers.md](providers.md) for the credential model and what each provider
 
 ### Hotkey Manager…
 
-Opens the Library window on the in-app **Hotkey Manager** panel — assign global key combos to menu commands, prompts, or clips. Press-to-record capture; collision detection against existing bindings and common macOS shortcuts. Bindings persist in `hotkeys.json` and are registered with the OS via Carbon `RegisterEventHotKey` (no Accessibility permission needed).
+Opens the Console window on the in-app **Hotkey Manager** panel — assign global key combos to menu commands, prompts, or clips. Press-to-record capture; collision detection against existing bindings and common macOS shortcuts. Bindings persist in `hotkeys.json` and are registered with the OS via Carbon `RegisterEventHotKey` (no Accessibility permission needed).
 
 See [USAGE.md → Hotkeys](../USAGE.md#hotkeys) for the full walk-through.
 
@@ -204,10 +204,10 @@ For users wiring up Raycast / Karabiner / Hammerspoon / Alfred, BarPrompter also
 | `refine` | Refine the clipboard with the **default** refiner |
 | `save` | Same as **Quick Save ▸ Prompt** |
 | `save-clip` | Same as **Quick Save ▸ Clip** |
-| `open-library` | Same as **Open Library…** |
+| `open-console` | Same as **Open Console** |
 | `create-prompt` | Same as **Create new prompt…** |
 
-Test from terminal: `touch ~/Library/Application\ Support/BarPrompter/triggers/open-library`.
+Test from terminal: `touch ~/Library/Application\ Support/BarPrompter/triggers/open-console`.
 
 ### Reset access codes…
 
@@ -217,7 +217,7 @@ If the prompt is cancelled, nothing changes.
 
 ### Operations briefing
 
-Read-only help dialog summarizing the COMM / ARCHIVE / HOTKEYS / STATUS GLYPHS sections in one place. Useful as a quick reference; this doc is the deeper version.
+Opens the Console and pops the **Operations Briefing** help modal — a scrollable walkthrough of the 30-second loop, refiners, prompts vs. clips, the Console itself, hotkeys, and the status glyphs. The hotkeys section is live: it lists your current bindings (or says none are bound). The same modal is reachable from the **❔ HELP** button at the bottom of the Console sidebar. This doc is the deeper version.
 
 ---
 
@@ -239,10 +239,10 @@ For anyone reading the source, here's where each menu item's logic lives in `pro
 | Refine copied prompt ▸ Manage refiners… | `manage_refiners` | Opens Console with `open_refiners=True` |
 | Quick Save ▸ Prompt | `save_clipboard` → `_save_favorite_async(auto=True)` | Threaded title/category; no dialog |
 | Quick Save ▸ Clip | `save_clipboard_clip` → `_save_clip` | Verbatim to `clips.json`; no LLM |
-| Prompt Archive ▸ \<item\> | `_make_copy_callback` | Closure per item |
+| Prompts ▸ \<item\> | `_make_copy_callback` | Closure per item |
 | Clips ▸ \<item\> | `_make_clip_copy_callback` | Closure per clip; copies body to clipboard |
 | Clips ▸ Manage clips… | `manage_clips` | Opens Library with `open_clips=True` |
-| Open Library… | `open_library` → `ConsoleWindow.show` | Reuses existing window |
+| Open Console | `open_console` → `ConsoleWindow.show` | Reuses existing window |
 | Create new prompt… | `create_prompt` | Opens the Console with `auto_create=True` |
 | Manage categories… | `manage_categories` | Opens Console with `open_categories=True`; add/rename/delete via `new_category` / `rename_category` / `delete_category` bridge actions |
 | Edit archive (TextEdit)… | `manage_favorites` | Shells `open -e` |
@@ -250,9 +250,9 @@ For anyone reading the source, here's where each menu item's logic lives in `pro
 | Visual skin → \<theme\> | `_make_theme_callback` → `_set_theme` | Persists, repaints |
 | AI Model → \<provider\> → \<model\> | `_make_model_callback` → `_set_model` | Invalidates client on provider change |
 | AI Model → \<provider\> → Reset… | `_make_reset_provider_callback` → `_reset_provider_credentials` | Per-provider Keychain rewrite |
-| Hotkey setup… | `show_hotkeys` | Static dialog |
+| Hotkey Manager… | `show_hotkeys` | Opens Console with `open_hotkeys=True` |
 | Reset access codes… | `reset_credentials` → `_reset_provider_credentials` | Active provider only |
-| Operations briefing | `show_help` | Static dialog |
+| Operations briefing | `show_help` | Opens Console with `open_help=True` |
 | Quit | `rumps.quit_application` | — |
 
 ---

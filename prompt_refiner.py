@@ -142,15 +142,17 @@ LBL_REFINE = "Refine copied prompt"
 LBL_QUICK_SAVE = "Quick Save"
 LBL_QUICK_SAVE_PROMPT = "Prompt"
 LBL_QUICK_SAVE_CLIP = "Clip"
-LBL_ARCHIVE = "Prompt Archive"
+LBL_ARCHIVE = "Prompts"
 LBL_CLIPS = "Clips"
 LBL_MANAGE_CLIPS = "Manage clips…"
-LBL_OPEN_LIBRARY = "Open Library…"
+LBL_OPEN_LIBRARY = "Open Console"
 LBL_CREATE_PROMPT = "Create new prompt…"
 LBL_MANAGE_CATEGORIES = "Manage categories…"
 LBL_EDIT_ARCHIVE = "Edit archive (TextEdit)…"
 LBL_RELOAD_ARCHIVE = "Re-sync archive"
 LBL_MANAGE_REFINERS = "Manage refiners…"
+LBL_ADVANCED = "Advanced"
+LBL_HOTKEYS_MENU = "Hotkeys"
 LBL_HOTKEYS = "Hotkey Manager…"
 LBL_HOTKEYS_ON = "Hotkeys: ON"
 LBL_HOTKEYS_OFF = "Hotkeys: OFF"
@@ -173,15 +175,15 @@ HOTKEY_INSTRUCTIONS_TEXT = (
     "  7. System Settings → Keyboard → Keyboard Shortcuts → Services → 'General' "
     "→ find your shortcut → click 'none' → press your hotkey (e.g. ⌃⌥⌘L).\n\n"
     "TRIGGER COMMANDS  (paste one into the shell script action)\n\n"
-    "  Open the Library window:\n"
-    "    touch \"$HOME/Library/Application Support/BarPrompter/triggers/open-library\"\n\n"
+    "  Open the Console window:\n"
+    "    touch \"$HOME/Library/Application Support/BarPrompter/triggers/open-console\"\n\n"
     "  Refine the clipboard:\n"
     "    touch \"$HOME/Library/Application Support/BarPrompter/triggers/refine\"\n\n"
     "  Quick Save the clipboard as a prompt (auto title + category):\n"
     "    touch \"$HOME/Library/Application Support/BarPrompter/triggers/save\"\n\n"
     "  Quick Save the clipboard as a clip (verbatim, no title/category):\n"
     "    touch \"$HOME/Library/Application Support/BarPrompter/triggers/save-clip\"\n\n"
-    "  Open the Library with the New Prompt editor pre-launched:\n"
+    "  Open the Console with the New Prompt editor pre-launched:\n"
     "    touch \"$HOME/Library/Application Support/BarPrompter/triggers/create-prompt\"\n\n"
     "HOW IT WORKS\n"
     "  BarPrompter watches the triggers/ folder every 500ms. Creating a file "
@@ -189,7 +191,7 @@ HOTKEY_INSTRUCTIONS_TEXT = (
     "deleted. Any tool that can run a shell command (Shortcuts, Raycast, Alfred, "
     "Karabiner, Hammerspoon) can act as the hotkey source.\n\n"
     "TEST FROM TERMINAL\n"
-    "    touch ~/Library/Application\\ Support/BarPrompter/triggers/open-library"
+    "    touch ~/Library/Application\\ Support/BarPrompter/triggers/open-console"
 )
 
 
@@ -406,7 +408,7 @@ MENU_HOTKEY_TARGETS = [
     ("menu:refine",            "Refine copied prompt"),
     ("menu:save",              "Quick Save: Prompt"),
     ("menu:save-clip",         "Quick Save: Clip"),
-    ("menu:open-library",      "Open Library"),
+    ("menu:open-console",      "Open Console"),
     ("menu:create-prompt",     "Create new prompt"),
     ("menu:open-as-prompt",    "Open Clipboard As: Prompt"),
     ("menu:open-as-clip",      "Open Clipboard As: Clip"),
@@ -482,6 +484,13 @@ class App(rumps.App):
             LBL_HOTKEYS_ON if self._hotkeys_enabled else LBL_HOTKEYS_OFF,
             callback=self.toggle_hotkeys,
         )
+        self._hotkeys_menu = rumps.MenuItem(LBL_HOTKEYS_MENU)
+        self._hotkeys_menu.add(rumps.MenuItem(LBL_HOTKEYS, callback=self.show_hotkeys))
+        self._hotkeys_menu.add(self._hotkey_toggle_item)
+        self._advanced_menu = rumps.MenuItem(LBL_ADVANCED)
+        self._advanced_menu.add(rumps.MenuItem(LBL_EDIT_ARCHIVE, callback=self.manage_favorites))
+        self._advanced_menu.add(rumps.MenuItem(LBL_RELOAD_ARCHIVE, callback=self.reload_favorites))
+        self._advanced_menu.add(rumps.MenuItem(LBL_RESET_CREDS, callback=self.reset_credentials))
         # Menu items that get a hotkey-combo suffix appended to their label.
         # Keep titles canonical here so we can rebuild on every binding change.
         self._menu_label_items = {}  # action_id -> (item, base_label)
@@ -511,7 +520,7 @@ class App(rumps.App):
         self._refine_menu = rumps.MenuItem(LBL_REFINE)
         self._refine_menu.add(rumps.MenuItem("(syncing…)"))
         self.menu = [
-            rumps.MenuItem(LBL_OPEN_LIBRARY, callback=self.open_library),
+            rumps.MenuItem(LBL_OPEN_LIBRARY, callback=self.open_console),
             None,
             self._div_comm,
             self._open_as_menu,
@@ -523,16 +532,12 @@ class App(rumps.App):
             self._clips_menu,
             rumps.MenuItem(LBL_CREATE_PROMPT, callback=self.create_prompt),
             rumps.MenuItem(LBL_MANAGE_CATEGORIES, callback=self.manage_categories),
-            rumps.MenuItem(LBL_EDIT_ARCHIVE, callback=self.manage_favorites),
-            rumps.MenuItem(LBL_RELOAD_ARCHIVE, callback=self.reload_favorites),
             None,
             self._div_system,
-            rumps.MenuItem(LBL_MANAGE_REFINERS, callback=self.manage_refiners),
             self._theme_menu,
             self._model_menu,
-            rumps.MenuItem(LBL_HOTKEYS, callback=self.show_hotkeys),
-            self._hotkey_toggle_item,
-            rumps.MenuItem(LBL_RESET_CREDS, callback=self.reset_credentials),
+            self._hotkeys_menu,
+            self._advanced_menu,
             rumps.MenuItem(LBL_HELP, callback=self.show_help),
             None,
             self._quit_item,
@@ -568,7 +573,7 @@ class App(rumps.App):
                 return None
         pairs = [
             ("menu:refine", LBL_REFINE),
-            ("menu:open-library", LBL_OPEN_LIBRARY),
+            ("menu:open-console", LBL_OPEN_LIBRARY),
             ("menu:create-prompt", LBL_CREATE_PROMPT),
             ("menu:manage-categories", LBL_MANAGE_CATEGORIES),
             ("menu:resync", LBL_RELOAD_ARCHIVE),
@@ -629,8 +634,8 @@ class App(rumps.App):
                 self.save_clipboard(None)
             elif action_id == "menu:save-clip":
                 self.save_clipboard_clip(None)
-            elif action_id == "menu:open-library":
-                self.open_library(None)
+            elif action_id == "menu:open-console":
+                self.open_console(None)
             elif action_id == "menu:create-prompt":
                 self.create_prompt(None)
             elif action_id == "menu:open-as-prompt":
@@ -788,8 +793,8 @@ class App(rumps.App):
             print(f"[trigger poll] {e}")
 
     def _handle_trigger(self, action):
-        if action == "open-library":
-            self.open_library(None)
+        if action == "open-console":
+            self.open_console(None)
         elif action == "refine":
             if not self._busy and self._ensure_client():
                 threading.Thread(target=self._run, daemon=True).start()
@@ -810,6 +815,12 @@ class App(rumps.App):
             "hotkeys": self._hotkey_bindings,
             "hotkeys_enabled": self._hotkeys_enabled,
             "menu_targets": [{"id": aid, "label": lbl} for aid, lbl in MENU_HOTKEY_TARGETS],
+            "glyphs": {
+                "idle": self.t("glyph_idle"),
+                "busy": self.t("glyph_busy"),
+                "ok": self.t("glyph_ok"),
+            },
+            "help_title": self.t("dlg_help_title"),
         }
 
     def _persist(self):
@@ -1153,7 +1164,6 @@ class App(rumps.App):
             return
         self._save_clip(text)
 
-    @rumps.clicked(LBL_EDIT_ARCHIVE)
     def manage_favorites(self, _):
         FAVORITES_DIR.mkdir(parents=True, exist_ok=True)
         if not FAVORITES_PATH.exists():
@@ -1165,7 +1175,6 @@ class App(rumps.App):
             "Save then run 'Re-sync archive' to refresh",
         )
 
-    @rumps.clicked(LBL_RELOAD_ARCHIVE)
     def reload_favorites(self, _):
         self._favorites, self._categories = load_favorites()
         self._rebuild_archive_menu()
@@ -1184,7 +1193,7 @@ class App(rumps.App):
         self._console.show(self._library_payload(), open_categories=True)
 
     @rumps.clicked(LBL_OPEN_LIBRARY)
-    def open_library(self, _):
+    def open_console(self, _):
         self._console.show(self._library_payload())
 
     @rumps.clicked(LBL_CREATE_PROMPT)
@@ -1215,6 +1224,9 @@ class App(rumps.App):
             if getattr(self._console, "_fire_categories_on_ready", False):
                 self._console._fire_categories_on_ready = False
                 self._console._fire("if (window.openCatManager) window.openCatManager();")
+            if getattr(self._console, "_fire_help_on_ready", False):
+                self._console._fire_help_on_ready = False
+                self._console._fire("if (window.showHelp) window.showHelp();")
             return
         if action == "theme_changed":
             new_theme = msg.get("theme")
@@ -1230,6 +1242,26 @@ class App(rumps.App):
                     self.t("notif_complete"),
                     item.get("title", "(untitled)"),
                     self.t("msg_paste"),
+                )
+            return
+        if action == "clone":
+            item = self._find_favorite(msg.get("id"))
+            if item:
+                now = datetime.now(timezone.utc).isoformat()
+                clone = {
+                    "id": str(uuid.uuid4()),
+                    "title": f"{item.get('title', '(untitled)')} (COPY)",
+                    "body": item.get("body", ""),
+                    "category": item.get("category", DEFAULT_CATEGORY),
+                    "created_at": now,
+                }
+                idx = self._favorites.index(item)
+                self._favorites.insert(idx + 1, clone)
+                self._persist()
+                rumps.notification(
+                    self.t("notif_created"),
+                    clone["title"],
+                    f"Stardate {stardate()}",
                 )
             return
         if action == "delete":
@@ -1390,6 +1422,19 @@ class App(rumps.App):
             self._persist_clips()
             self._save_favorite_async(body)
             return
+        if action == "clip_clone":
+            target_id = msg.get("id")
+            clip = next((c for c in self._clips if c.get("id") == target_id), None)
+            if clip:
+                clone = {
+                    "id": uuid.uuid4().hex,
+                    "body": clip.get("body", ""),
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                }
+                idx = self._clips.index(clip)
+                self._clips.insert(idx + 1, clone)
+                self._persist_clips()
+            return
         if action == "creator_improve":
             body = msg.get("body") or ""
             if not body.strip() or not self._ensure_client():
@@ -1457,6 +1502,23 @@ class App(rumps.App):
             # _normalize_refiners (in _persist) reseeds if empty and re-elects a
             # default if the deleted refiner held the flag.
             self._persist_refiners()
+            return
+        if action == "refiner_clone":
+            rid = (msg.get("id") or "").strip()
+            src = next((r for r in self._refiners if r.get("id") == rid), None)
+            if src:
+                now = datetime.now(timezone.utc).isoformat()
+                clone = {
+                    "id": uuid.uuid4().hex,
+                    "role": f"{src.get('role', '(untitled)')} (COPY)",
+                    "body": src.get("body", ""),
+                    "default": False,
+                    "created_at": now,
+                    "updated_at": now,
+                }
+                idx = self._refiners.index(src)
+                self._refiners.insert(idx + 1, clone)
+                self._persist_refiners()
             return
         if action == "refiner_set_default":
             rid = (msg.get("id") or "").strip()
@@ -1543,7 +1605,6 @@ class App(rumps.App):
                 return x
         return None
 
-    @rumps.clicked(LBL_RESET_CREDS)
     def reset_credentials(self, _):
         self._reset_provider_credentials(self._provider)
 
@@ -1579,35 +1640,12 @@ class App(rumps.App):
             if response == 1:
                 self._save_favorite_async(refined)
 
-    @rumps.clicked(LBL_HOTKEYS)
     def show_hotkeys(self, _):
         self._console.show(self._library_payload(), open_hotkeys=True)
 
     @rumps.clicked(LBL_HELP)
     def show_help(self, _):
-        rumps.alert(
-            f"{self.t('dlg_help_title')} — Stardate {stardate()}",
-            "COMM OPS\n"
-            "  • Copy a rough prompt (⌘C)\n"
-            "  • Click ◣ → Refine copied prompt\n"
-            "  • Paste the refined version (⌘V)\n\n"
-            "PROMPT ARCHIVE\n"
-            "  • After refining, you'll be asked to commit it\n"
-            "  • Or 'Quick Save → Prompt' anytime (auto title + category, no dialog)\n"
-            "  • 'Quick Save → Clip' stashes the clipboard verbatim (no title/category)\n"
-            "  • Click any record in the Archive submenu to load it into the buffer\n"
-            "  • 'Open Library…' for the full visual archive (search, copy, rename, delete)\n"
-            "  • 'Edit archive' opens favorites.json — 'Re-sync archive' reloads after edits\n\n"
-            "HOTKEYS (via macOS Shortcuts or any keybinder)\n"
-            f"  Bind a hotkey to: touch {TRIGGERS_DIR}/open-library\n"
-            f"  Or:               touch {TRIGGERS_DIR}/refine\n"
-            f"  Or:               touch {TRIGGERS_DIR}/save\n"
-            f"  Or:               touch {TRIGGERS_DIR}/save-clip\n\n"
-            "STATUS GLYPHS\n"
-            f"  {self.t('glyph_idle')}  standby\n"
-            f"  {self.t('glyph_busy')}  transmitting\n"
-            f"  {self.t('glyph_ok')}  acknowledged"
-        )
+        self._console.show(self._library_payload(), open_help=True)
 
 
 if __name__ == "__main__":

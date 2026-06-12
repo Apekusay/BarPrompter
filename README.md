@@ -53,13 +53,13 @@ See [`USAGE.md`](USAGE.md#providers--models) for the full provider matrix, inclu
 
 Every saved prompt lives under `~/Library/Application Support/BarPrompter/favorites.json` and is browsable three ways:
 
-- **Menu bar → Prompt Archive ▸** — fast keyboard-driven submenus, grouped by category
-- **Open Library…** — the full-screen Console (Star Trek bridge UI under the default LCARS skin) with filter, copy, edit, rename, move, delete
+- **Menu bar → Prompts ▸** — fast keyboard-driven submenus, grouped by category
+- **Open Console** — the full-screen Console (Star Trek bridge UI under the default LCARS skin) with filter, load, clone, edit, rename, move, delete
 - **Edit archive (TextEdit)…** — raw JSON, then **Re-sync archive** to reload without restarting
 
 You can also create prompts from scratch (**Create new prompt…**) and manage categories (**Manage categories…**, which opens the Console's category manager to add, rename, or delete them).
 
-**Clips** are a separate, friction-free snippet store: **Quick Save ▸ Clip** (or **SAVE CLIP** in the Clipboard Editor) stashes a text blob with no title or category. Browse them via **Menu bar → Clips ▸** or the **CLIPS** button in the Library sidebar. Promote any clip to a full prompt later if you change your mind.
+**Clips** are a separate, friction-free snippet store: **Quick Save ▸ Clip** (or **SAVE CLIP** in the Clipboard Editor) stashes a text blob with no title or category. Browse them via **Menu bar → Clips ▸** or the **✂ CLIPS** button in the Console sidebar. Promote any clip to a full prompt later if you change your mind.
 
 ---
 
@@ -94,7 +94,7 @@ Bindings persist in `~/Library/Application Support/BarPrompter/hotkeys.json`.
 touch ~/Library/Application\ Support/BarPrompter/triggers/refine
 touch ~/Library/Application\ Support/BarPrompter/triggers/save        # Quick Save → Prompt
 touch ~/Library/Application\ Support/BarPrompter/triggers/save-clip   # Quick Save → Clip
-touch ~/Library/Application\ Support/BarPrompter/triggers/open-library
+touch ~/Library/Application\ Support/BarPrompter/triggers/open-console
 touch ~/Library/Application\ Support/BarPrompter/triggers/create-prompt
 ```
 
