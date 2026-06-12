@@ -147,7 +147,6 @@ LBL_CLIPS = "Clips"
 LBL_MANAGE_CLIPS = "Manage clips…"
 LBL_OPEN_LIBRARY = "Open Library…"
 LBL_CREATE_PROMPT = "Create new prompt…"
-LBL_NEW_CATEGORY = "New category…"
 LBL_MANAGE_CATEGORIES = "Manage categories…"
 LBL_EDIT_ARCHIVE = "Edit archive (TextEdit)…"
 LBL_RELOAD_ARCHIVE = "Re-sync archive"
@@ -411,7 +410,6 @@ MENU_HOTKEY_TARGETS = [
     ("menu:create-prompt",     "Create new prompt"),
     ("menu:open-as-prompt",    "Open Clipboard As: Prompt"),
     ("menu:open-as-clip",      "Open Clipboard As: Clip"),
-    ("menu:new-category",      "New category"),
     ("menu:manage-categories", "Manage categories"),
     ("menu:manage-clips",      "Manage clips"),
     ("menu:resync",            "Re-sync archive"),
@@ -524,7 +522,6 @@ class App(rumps.App):
             self._archive_menu,
             self._clips_menu,
             rumps.MenuItem(LBL_CREATE_PROMPT, callback=self.create_prompt),
-            rumps.MenuItem(LBL_NEW_CATEGORY, callback=self.new_category),
             rumps.MenuItem(LBL_MANAGE_CATEGORIES, callback=self.manage_categories),
             rumps.MenuItem(LBL_EDIT_ARCHIVE, callback=self.manage_favorites),
             rumps.MenuItem(LBL_RELOAD_ARCHIVE, callback=self.reload_favorites),
@@ -573,7 +570,6 @@ class App(rumps.App):
             ("menu:refine", LBL_REFINE),
             ("menu:open-library", LBL_OPEN_LIBRARY),
             ("menu:create-prompt", LBL_CREATE_PROMPT),
-            ("menu:new-category", LBL_NEW_CATEGORY),
             ("menu:manage-categories", LBL_MANAGE_CATEGORIES),
             ("menu:resync", LBL_RELOAD_ARCHIVE),
         ]
@@ -641,8 +637,6 @@ class App(rumps.App):
                 self.open_clipboard_as_prompt(None)
             elif action_id == "menu:open-as-clip":
                 self.open_clipboard_as_clip(None)
-            elif action_id == "menu:new-category":
-                self.new_category(None)
             elif action_id == "menu:manage-categories":
                 self.manage_categories(None)
             elif action_id == "menu:manage-clips":
@@ -1185,92 +1179,9 @@ class App(rumps.App):
             f"Stardate {stardate()}",
         )
 
-    @rumps.clicked(LBL_NEW_CATEGORY)
-    def new_category(self, _):
-        win = rumps.Window(
-            title=self.t("dlg_new_cat_title"),
-            message=self.t("dlg_new_cat_msg"),
-            default_text="",
-            ok=self.t("btn_create"),
-            cancel=self.t("btn_cancel"),
-            dimensions=(360, 24),
-        )
-        r = win.run()
-        if not r.clicked:
-            return
-        name = (r.text or "").strip()
-        if not name:
-            return
-        if name in self._categories:
-            rumps.notification(self.t("notif_cat_added"), name, "Already exists")
-            return
-        self._categories.append(name)
-        self._persist()
-        rumps.notification(self.t("notif_cat_added"), name, f"Stardate {stardate()}")
-
     @rumps.clicked(LBL_MANAGE_CATEGORIES)
     def manage_categories(self, _):
-        if not self._categories:
-            rumps.alert(self.t("dlg_no_cat_title"), self.t("dlg_no_cat_msg"))
-            return
-        listing = "\n".join(f"  {i+1:02d} ▸ {c}" for i, c in enumerate(self._categories))
-        win = rumps.Window(
-            title=self.t("dlg_manage_cat_title"),
-            message=(
-                f"Categories on file:\n{listing}\n\n"
-                "Commands (type one):\n"
-                "  r N NEW_NAME    rename category #N\n"
-                "  d N             delete category #N (prompts move to General)\n"
-                "  + NEW_NAME      add a new category"
-            ),
-            default_text="",
-            ok=self.t("btn_apply"),
-            cancel=self.t("btn_done"),
-            dimensions=(420, 60),
-        )
-        r = win.run()
-        if not r.clicked or not r.text.strip():
-            return
-        try:
-            self._apply_category_command(r.text.strip())
-        except Exception as e:
-            rumps.notification(self.t("notif_fault"), str(e), "Try again")
-
-    def _apply_category_command(self, cmd):
-        parts = cmd.split(maxsplit=2)
-        op = parts[0].lower()
-        if op == "+" and len(parts) >= 2:
-            name = cmd[1:].strip()
-            if name and name not in self._categories:
-                self._categories.append(name)
-                self._persist()
-                rumps.notification(self.t("notif_cat_added"), name, "")
-            return
-        if op == "r" and len(parts) >= 3:
-            idx = int(parts[1]) - 1
-            new_name = parts[2].strip()
-            if 0 <= idx < len(self._categories) and new_name:
-                old = self._categories[idx]
-                self._categories[idx] = new_name
-                for x in self._favorites:
-                    if x.get("category") == old:
-                        x["category"] = new_name
-                self._persist()
-                rumps.notification(self.t("notif_cat_renamed"), f"{old} → {new_name}", "")
-            return
-        if op == "d" and len(parts) >= 2:
-            idx = int(parts[1]) - 1
-            if 0 <= idx < len(self._categories):
-                old = self._categories.pop(idx)
-                if DEFAULT_CATEGORY not in self._categories:
-                    self._categories.insert(0, DEFAULT_CATEGORY)
-                for x in self._favorites:
-                    if x.get("category") == old:
-                        x["category"] = DEFAULT_CATEGORY
-                self._persist()
-                rumps.notification(self.t("notif_cat_deleted"), old, f"Prompts moved to {DEFAULT_CATEGORY}")
-            return
-        raise ValueError(f"Unrecognized command: {cmd}")
+        self._console.show(self._library_payload(), open_categories=True)
 
     @rumps.clicked(LBL_OPEN_LIBRARY)
     def open_library(self, _):
@@ -1301,6 +1212,9 @@ class App(rumps.App):
             if getattr(self._console, "_fire_refiners_on_ready", False):
                 self._console._fire_refiners_on_ready = False
                 self._console._fire("if (window.openRefinersView) window.openRefinersView();")
+            if getattr(self._console, "_fire_categories_on_ready", False):
+                self._console._fire_categories_on_ready = False
+                self._console._fire("if (window.openCatManager) window.openCatManager();")
             return
         if action == "theme_changed":
             new_theme = msg.get("theme")

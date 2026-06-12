@@ -1588,9 +1588,9 @@ function setSection(name) {
   if (list) list.style.display = (name && name !== "list") ? "none" : "";
 }
 
-function newCategory() { openCatManager(true); }
 function manageCats()  { openCatManager(false); }
 
+window.openCatManager = openCatManager;
 function openCatManager(focusAdd) {
   setSection("cat-manager");
   renderCatRows();
@@ -2295,9 +2295,10 @@ class ConsoleWindow:
         self._fire_clips_on_ready = False
         self._fire_hotkeys_on_ready = False
         self._fire_refiners_on_ready = False
+        self._fire_categories_on_ready = False
         self._initial_theme = initial_theme
 
-    def show(self, payload, auto_create=False, create_text=None, auto_edit_clip=False, clip_text=None, open_clips=False, open_hotkeys=False, open_refiners=False):
+    def show(self, payload, auto_create=False, create_text=None, auto_edit_clip=False, clip_text=None, open_clips=False, open_hotkeys=False, open_refiners=False, open_categories=False):
         first_build = self._window is None
         if first_build:
             self._build()
@@ -2332,6 +2333,11 @@ class ConsoleWindow:
                 self._fire_refiners_on_ready = True
             else:
                 self._fire("if (window.openRefinersView) window.openRefinersView();")
+        if open_categories:
+            if first_build:
+                self._fire_categories_on_ready = True
+            else:
+                self._fire("if (window.openCatManager) window.openCatManager();")
 
     def open_clipboard_editor(self, text):
         self._fire(f"if (window.startClipboardEditor) window.startClipboardEditor({json.dumps(text)});")
