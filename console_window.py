@@ -2206,7 +2206,7 @@ function hkRenderList() {
     const combo = b ? hkComboFmt(b.mods, b.key) : "";
     const sel = it.id === HK_SELECTED ? " hk-row--selected" : "";
     const bound = combo ? '<span class="hk-row-combo">' + escapeHtml(combo) + '</span>' : '<span class="hk-row-unbound">—</span>';
-    return '<div class="hk-row' + sel + '" onclick="hkSelect(' + JSON.stringify(it.id) + ')">' +
+    return '<div class="hk-row' + sel + '" data-hkid="' + escapeHtml(it.id) + '">' +
            '<span class="hk-row-label">' + escapeHtml(it.label) + '</span>' +
            bound + '</div>';
   }).join("");
@@ -2301,8 +2301,13 @@ function hkClearCapture() {
 
 function hkSaveBinding() {
   if (!HK_SELECTED || !HK_PENDING) return;
-  send("hotkey_set", {action_id: HK_SELECTED, mods: HK_PENDING.mods, key: HK_PENDING.key});
+  const pending = HK_PENDING;
+  send("hotkey_set", {action_id: HK_SELECTED, mods: pending.mods, key: pending.key});
+  // Optimistically reflect the binding in the UI — Python reload will confirm.
+  HOTKEYS[HK_SELECTED] = {mods: pending.mods, key: pending.key};
   HK_PENDING = null;
+  hkRenderList();
+  hkRenderEditPane();
 }
 
 function hkUnbindCurrent() {
@@ -2332,6 +2337,11 @@ document.addEventListener("DOMContentLoaded", () => {
   if (cap) cap.addEventListener("keydown", hkOnCaptureKeydown);
   const f = document.getElementById("hk-search");
   if (f) f.addEventListener("input", (e) => { HK_FILTER = e.target.value; hkRenderList(); });
+  const list = document.getElementById("hk-list");
+  if (list) list.addEventListener("click", (e) => {
+    const row = e.target.closest("[data-hkid]");
+    if (row) hkSelect(row.dataset.hkid);
+  });
 });
 
 function copyCmd(id, btn) {

@@ -1529,7 +1529,7 @@ class App(rumps.App):
             return
         if action == "hotkey_set":
             aid = msg.get("action_id") or ""
-            mods = msg.get("mods") or []
+            mods = list(msg.get("mods") or [])
             key = msg.get("key") or ""
             ok = self._hotkey_set(aid, mods, key)
             self._console.reload(self._library_payload())
