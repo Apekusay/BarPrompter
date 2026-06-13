@@ -1,10 +1,10 @@
 # BarPrompter — Skin System
 
-BarPrompter ships five visual "skins" (themes) that change every user-facing surface — menu bar glyphs, every menu label and dialog string, and the full Console WebView. This doc explains how a skin is structured, how to switch one, and how to add your own.
+BarPrompter ships six visual "skins" (themes) that change every user-facing surface — menu bar glyphs, every menu label and dialog string, and the full Console WebView. This doc explains how a skin is structured, how to switch one, and how to add your own.
 
 ## Contents
 
-- [The five built-in skins](#the-five-built-in-skins)
+- [The six built-in skins](#the-six-built-in-skins)
 - [Architecture](#architecture)
 - [Where strings come from: `THEMES`](#where-strings-come-from-themes)
 - [Per-skin styling: `CSS_THEMES`](#per-skin-styling-css_themes)
@@ -15,7 +15,7 @@ BarPrompter ships five visual "skins" (themes) that change every user-facing sur
 
 ---
 
-## The five built-in skins
+## The six built-in skins
 
 | Key | Name | Vibe | Idle / Busy / Done glyph |
 |---|---|---|---|
@@ -24,6 +24,7 @@ BarPrompter ships five visual "skins" (themes) that change every user-facing sur
 | `bbs` | BBS | Green-on-black phosphor terminal | ▓ / ▒ / █ |
 | `dark` | Dark | Modern minimal dark | ● / ◐ / ✓ |
 | `light` | Light | Modern minimal light | ○ / ◑ / ✓ |
+| `macse` | MacSE | 1-bit B&W Classic Mac Finder | ❖ / ▥ / ✓ |
 
 LCARS is the default skin, and its look is the *base* — every other skin is implemented as a delta on top of the base markup (which defaults to the LCARS chrome).
 
@@ -223,7 +224,7 @@ Adding a skin called e.g. `vaporwave` is roughly:
 3. **Register the skin** in `THEME_ORDER`:
 
    ```python
-   THEME_ORDER = ["lcars", "nes", "bbs", "dark", "light", "vaporwave"]
+   THEME_ORDER = ["lcars", "nes", "bbs", "dark", "light", "macse", "vaporwave"]
    ```
 
    Order in this list = order in the **Visual skin** menu.
@@ -264,6 +265,19 @@ A modern flat dark UI. Inter font, 8px rounded corners, three-tier neutral backg
 ### Light
 
 Mirror of Dark with inverted neutrals — `#fff` / `#f7f8fa` / `#f0f2f6` — and a slightly higher-saturation accent (`#4a6cf7`). Strings are identical to Dark; only CSS differs.
+
+### MacSE
+
+A System 6/7 Finder in strict **1-bit black & white** — the only two colors are `#000` and `#fff`, so the whole skin reads as authentic Classic Mac. Defining moves:
+
+- **Desktop dither.** The `body` background is the iconic 50%-gray checkerboard, faked with two 45° `linear-gradient`s at `background-size: 2px 2px` offset by 1px. Every panel sits on it as a white window.
+- **Striped title bars.** `.panel-head` / `.creator-head` / `.modal-head` share a `repeating-linear-gradient` of 1px black lines (the classic 6-line title bar), with a square **close box** injected via `::before` on the left and meta widgets floating as white tiles over the stripes.
+- **Three real Mac fonts.** **Chicago** (web font via `@import url('https://fonts.cdnfonts.com/css/chicago')`) for chrome, titles, and buttons; **Geneva** for labels and folder rows; **Monaco** for prompt bodies. Geneva and Monaco ship with macOS, so only Chicago is fetched.
+- **Selection by inversion.** Hover / active / selected states swap to black-on-white (`background:#000; color:#fff`), exactly like the Finder — there is no accent color to highlight with.
+- **Default-button ring.** The primary action in each footer (the first `.pill`, plus modal footer buttons) wears the classic double-outline default-button ring via `box-shadow: 0 0 0 1px #fff, 0 0 0 3px #000`.
+- `border-radius: 0` and `text-transform: none` are forced globally; buttons use a 9px radius to read as the era's rounded-rect push buttons. `-webkit-font-smoothing: none` keeps the bitmap fonts crisp.
+
+The strings lean into the period UI vocabulary — folders instead of categories, the **Chooser**, "Shut Down" for quit, "Sorry, a System Error Occurred" for faults.
 
 ---
 

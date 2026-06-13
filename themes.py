@@ -372,10 +372,81 @@ THEMES = {
         "btn_done": "Done",
         "btn_got_it": "OK",
     },
+
+    "macse": {
+        "name": "MacSE",
+        "glyph_idle": "❖",
+        "glyph_busy": "▥",
+        "glyph_ok": "✓",
+        "window_title": "Prompt Archive",
+        "date_label": "Modified",
+
+        # Section dividers (menu bar) — classic Mac menu separators
+        "div_comm": "— File —",
+        "div_archive": "— Archive —",
+        "div_system": "— Special —",
+
+        "quit": "Shut Down",
+
+        "notif_complete": "BarPrompter",
+        "notif_archived": "Filed Away",
+        "notif_updated": "Item Updated",
+        "notif_created": "New Item",
+        "notif_resync": "Disk Rescanned",
+        "notif_creds": "Chooser Updated",
+        "notif_fault": "Sorry, a System Error Occurred",
+        "notif_busy": "Please Wait…",
+        "notif_empty": "Clipboard Empty",
+        "notif_ed_open": "Editing Item",
+        "notif_cat_added": "New Folder",
+        "notif_cat_renamed": "Folder Renamed",
+        "notif_cat_deleted": "Folder Discarded",
+        "notif_theme": "Control Panel",
+
+        "msg_paste": "Ready — paste with ⌘V",
+        "msg_committed": "filed in your archive",
+        "msg_busy": "The application is busy…",
+        "msg_empty_save": "Nothing to file",
+        "msg_empty_refine": "Nothing on the Clipboard",
+        "msg_copy_first": "Copy something first (⌘C)",
+
+        "dlg_url": "Chooser — Server Address",
+        "dlg_token": "Chooser — Password",
+        "dlg_url_msg": "Enter your Bedrock proxy base URL (e.g. https://…):",
+        "dlg_token_msg": "Enter your bearer token (kept in the Keychain):",
+        "dlg_authz_title": "No Password on File",
+        "dlg_authz_msg": "Use “Reset access codes…” from the menu to sign in.",
+        "dlg_save_title": "Save to Archive?",
+        "dlg_save_msg": "Add this refined prompt to your Prompt Archive?",
+        "dlg_categorize_prefix": "Filing",
+        "dlg_categorize_msg": "Pick a folder, or type a new folder name:",
+        "dlg_new_cat_title": "New Folder",
+        "dlg_new_cat_msg": "Name the new folder:",
+        "dlg_manage_cat_title": "Folders",
+        "dlg_no_cat_title": "No Folders",
+        "dlg_no_cat_msg": "Create one with “New category…” first.",
+        "dlg_help_title": "About BarPrompter",
+        "dlg_hotkeys_title": "Keyboard Shortcuts",
+        "dlg_edit_clip_title": "Clipboard",
+        "dlg_edit_clip_msg": "Edit the contents below. Saving copies it back to the Clipboard.",
+        "msg_clip_saved": "Clipboard updated",
+
+        "btn_engage": "OK",
+        "btn_abort": "Cancel",
+        "btn_authorize": "Save",
+        "btn_commit": "Save",
+        "btn_discard": "Don’t Save",
+        "btn_create": "New",
+        "btn_cancel": "Cancel",
+        "btn_skip_save": "Don’t Save",
+        "btn_apply": "OK",
+        "btn_done": "OK",
+        "btn_got_it": "OK",
+    },
 }
 
 
-THEME_ORDER = ["lcars", "nes", "bbs", "dark", "light"]
+THEME_ORDER = ["lcars", "nes", "bbs", "dark", "light", "macse"]
 DEFAULT_THEME = "lcars"
 
 
@@ -941,4 +1012,367 @@ body.theme-light .modal-body h3 { color: #4a6cf7; border-left: 3px solid #4a6cf7
 body.theme-light .modal-body kbd { background: #e0e7ff; color: #2d3a8e; }
 body.theme-light .modal-body code,
 body.theme-light .modal-body pre { background: #f0f2f6; color: #2d3a8e; border-left: 3px solid #4a6cf7; }
+"""
+
+# MacSE — System 6/7 Finder. 1-bit black & white: the only colors are #000 and
+# #fff. Desktop is the classic 50%-gray dither; every surface is a little Mac
+# window — striped title bar, white title tile, square close box, hard 1px black
+# borders, square corners. Chicago for chrome/buttons (web font), Geneva for
+# labels, Monaco for prompt bodies (both ship with macOS). Selection inverts to
+# black-on-white, exactly like the Finder; the primary button in each footer
+# wears the classic default-button ring.
+CSS_THEMES["macse"] = r"""
+@import url('https://fonts.cdnfonts.com/css/chicago');
+
+body.theme-macse {
+  --ink: #000;
+  --paper: #fff;
+  --chicago: 'Chicago', 'ChicagoFLF', 'Geneva', 'Helvetica Neue', sans-serif;
+  --geneva: 'Geneva', 'Helvetica Neue', 'Lucida Grande', sans-serif;
+  --mono: 'Monaco', 'JetBrains Mono', 'Menlo', monospace;
+  --font: var(--chicago);
+  color: var(--ink) !important;
+  -webkit-font-smoothing: none;
+  /* 50% gray desktop dither — a 2px black/white checkerboard reads as gray */
+  background-color: #fff !important;
+  background-image:
+    linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%),
+    linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%) !important;
+  background-size: 2px 2px !important;
+  background-position: 0 0, 1px 1px !important;
+}
+body.theme-macse * {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  border-radius: 0 !important;
+  text-shadow: none !important;
+}
+
+/* Hide the LCARS elbows / segment bars, like the other non-LCARS skins. */
+body.theme-macse .top-bar, body.theme-macse .bottom-bar { display: none; }
+body.theme-macse .frame { padding: 10px; background: transparent; }
+body.theme-macse .body { margin-top: 0; gap: 10px; }
+
+/* ── Striped title bar (reusable) ─────────────────────────────────────────
+   6 horizontal black lines, a centered white title tile, and a square close
+   box on the left — the signature Classic Mac window head. */
+body.theme-macse .panel-head,
+body.theme-macse .creator-head,
+body.theme-macse .modal-head {
+  background: var(--paper)
+    repeating-linear-gradient(to bottom,
+      #000 0, #000 1px, #fff 1px, #fff 3px) !important;
+  background-clip: padding-box !important;
+  color: var(--ink) !important;
+  font-family: var(--chicago) !important;
+  border-bottom: 1px solid #000 !important;
+  position: relative;
+}
+/* square close box at the left of every title bar */
+body.theme-macse .panel-row--meta::before,
+body.theme-macse .creator-head::before,
+body.theme-macse .modal-head::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 11px; height: 11px;
+  border: 1px solid #000;
+  background: #fff;
+  box-shadow: 0 0 0 2px #fff;   /* knock the stripes back around the box */
+  margin-right: 4px;
+}
+
+/* ── SIDEBAR: a Finder "folders" window ─────────────────────────────────── */
+body.theme-macse .sidebar {
+  width: 188px;
+  background: var(--paper);
+  border: 1px solid #000;
+  padding: 8px;
+  gap: 6px;
+}
+body.theme-macse .block,
+body.theme-macse .stat,
+body.theme-macse .bottom-spacer {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid #000;
+  font-family: var(--chicago);
+  font-size: 0.78rem;
+  font-weight: 400;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 6px 9px;
+  min-height: auto;
+}
+body.theme-macse .block { gap: 8px; }
+body.theme-macse .bottom-spacer:hover,
+body.theme-macse .block.b3:hover { background: #000; color: #fff; }
+body.theme-macse .stat--split { gap: 0; padding: 0; }
+body.theme-macse .stat--split .stat-col {
+  border-right: 1px solid #000;
+  padding: 6px 2px;
+  font-size: 0.6rem;
+  font-family: var(--geneva);
+}
+body.theme-macse .stat--split .stat-col:last-child { border-right: none; }
+body.theme-macse .stat-num {
+  color: var(--ink);
+  font-family: var(--chicago);
+  font-size: 1.3rem;
+  font-weight: 400;
+}
+
+body.theme-macse #theme-select {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid #000;
+  font-family: var(--chicago);
+  font-size: 0.66rem;
+  padding: 2px 4px;
+}
+body.theme-macse #theme-select:hover { border-color: #000; background: #000; color: #fff; }
+
+/* Folder rows */
+body.theme-macse .cat-chip {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid #000;
+  font-family: var(--geneva);
+  font-size: 0.78rem;
+  font-weight: 400;
+  text-align: left;
+  padding: 4px 8px;
+}
+body.theme-macse .cat-chip:hover { background: #000; color: #fff; }
+body.theme-macse .cat-chip.active { background: #000; color: #fff; }
+body.theme-macse .cat-chip-count {
+  background: var(--paper); color: var(--ink);
+  border: 1px solid #000;
+  font-family: var(--geneva); font-size: 0.62rem;
+}
+body.theme-macse .cat-chip:hover .cat-chip-count,
+body.theme-macse .cat-chip.active .cat-chip-count { background: #fff; color: #000; }
+body.theme-macse .cat-list::-webkit-scrollbar-thumb { background: #000; }
+
+body.theme-macse .cat-btn,
+body.theme-macse .cat-btn--alt,
+body.theme-macse .cat-btn--hotkey,
+body.theme-macse .cat-btn--refiners {
+  background: var(--paper); color: var(--ink);
+  border: 1px solid #000;
+  font-family: var(--chicago); font-size: 0.74rem; font-weight: 400;
+  text-align: left;
+}
+body.theme-macse .cat-btn:hover,
+body.theme-macse .cat-btn--active { background: #000; color: #fff; }
+body.theme-macse .cat-btn--active .cat-chip-count { background: #fff; color: #000; }
+
+/* ── HEADER ──────────────────────────────────────────────────────────────
+   A menu-bar–style white strip under the desktop. */
+body.theme-macse .header-row {
+  border-bottom: 1px solid #000;
+  background: var(--paper);
+  padding: 6px 10px;
+}
+body.theme-macse .title {
+  color: var(--ink);
+  font-family: var(--chicago);
+  font-size: 1.2rem;
+  font-weight: 400;
+}
+body.theme-macse .subtitle {
+  color: var(--ink);
+  font-family: var(--geneva);
+  font-size: 0.74rem;
+}
+
+/* ── SEARCH FIELD ────────────────────────────────────────────────────────── */
+body.theme-macse .search-row input {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid #000;
+  font-family: var(--geneva);
+  font-size: 0.9rem;
+  padding: 5px 10px;
+}
+body.theme-macse .search-row input:focus { border-color: #000; box-shadow: inset 0 0 0 1px #000; }
+body.theme-macse .search-row input::placeholder { color: #777; }
+
+/* ── PROMPT CARDS: little document windows ───────────────────────────────── */
+body.theme-macse .panel {
+  border: 1px solid #000;
+  background: var(--paper);
+}
+body.theme-macse .panel.active,
+body.theme-macse .panel.editing { border-color: #000; background: var(--paper); }
+body.theme-macse .panel-head {
+  font-size: 0.95rem;
+  padding: 6px 10px;
+}
+body.theme-macse .panel.expanded .panel-head { background: var(--paper)
+  repeating-linear-gradient(to bottom, #000 0, #000 1px, #fff 1px, #fff 3px) !important; }
+/* meta widgets float as white tiles over the title-bar stripes */
+body.theme-macse .panel-idx,
+body.theme-macse .panel-cat,
+body.theme-macse .panel-stardate {
+  background: var(--paper); color: var(--ink);
+  border: 1px solid #000;
+  font-family: var(--geneva); font-weight: 400;
+  font-size: 0.66rem;
+  padding: 1px 7px;
+}
+body.theme-macse .panel-title {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--chicago); font-size: 0.95rem;
+  padding: 1px 8px;
+  border: 1px solid #000;
+  flex: 0 1 auto;
+}
+body.theme-macse .expand-chevron {
+  background: var(--paper); border: 1px solid #000;
+  width: 16px; height: 16px; line-height: 14px; text-align: center;
+}
+body.theme-macse .panel-body {
+  background: var(--paper);
+  color: var(--ink);
+  border-top: 1px solid #000;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+body.theme-macse .panel-foot {
+  background: var(--paper);
+  border-top: 1px solid #000;
+}
+body.theme-macse .panel-row--actions { padding-left: 0; }
+
+/* ── BUTTONS: classic rounded-rect push buttons ──────────────────────────── */
+body.theme-macse .pill,
+body.theme-macse .copy-mini,
+body.theme-macse .hk-tab {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  border: 1px solid #000 !important;
+  border-radius: 9px !important;
+  font-family: var(--chicago) !important;
+  font-weight: 400 !important;
+  font-size: 0.74rem !important;
+  text-transform: none !important;
+}
+body.theme-macse .pill:hover,
+body.theme-macse .copy-mini:hover,
+body.theme-macse .hk-tab:hover,
+body.theme-macse .hk-tab.hk-tab--active,
+body.theme-macse .copy-mini.flash {
+  background: #000 !important;
+  color: #fff !important;
+  transform: none !important;
+}
+/* the primary action in each footer wears the default-button ring */
+body.theme-macse .creator-foot .pill:first-child,
+body.theme-macse .panel-edit-foot .pill:first-child,
+body.theme-macse .modal-foot .pill {
+  box-shadow: 0 0 0 1px #fff, 0 0 0 3px #000;
+}
+
+/* ── INLINE EDITORS / CREATOR / MANAGERS ─────────────────────────────────── */
+body.theme-macse .creator { border: 1px solid #000; background: var(--paper); }
+body.theme-macse .creator-head { font-family: var(--chicago); font-size: 0.95rem; padding: 6px 10px; }
+body.theme-macse .creator-sd {
+  background: var(--paper); color: var(--ink); border: 1px solid #000;
+  font-family: var(--geneva); font-size: 0.66rem;
+}
+body.theme-macse .creator-body label,
+body.theme-macse .panel-edit label {
+  color: var(--ink); font-family: var(--chicago); font-size: 0.7rem;
+}
+body.theme-macse .creator-body input,
+body.theme-macse .creator-body textarea,
+body.theme-macse .panel-edit input,
+body.theme-macse .panel-edit textarea,
+body.theme-macse .cat-add-row input,
+body.theme-macse .cat-row-edit,
+body.theme-macse .hk-list-pane input {
+  background: var(--paper); color: var(--ink);
+  border: 1px solid #000;
+  font-family: var(--geneva);
+}
+body.theme-macse .creator-body textarea,
+body.theme-macse .panel-edit textarea { font-family: var(--mono); }
+body.theme-macse .panel-edit { background: var(--paper); border-top: 1px solid #000; }
+
+/* category manager rows */
+body.theme-macse .cat-row { background: var(--paper); border: 1px solid #000; }
+body.theme-macse .cat-row.editing,
+body.theme-macse .cat-row.confirming { border-color: #000; background: var(--paper); }
+body.theme-macse .cat-row-name { color: var(--ink); font-family: var(--geneva); }
+body.theme-macse .cat-row-count { background: var(--paper); color: var(--ink); border: 1px solid #000; }
+body.theme-macse .cat-row-confirm { color: var(--ink); }
+body.theme-macse .cat-add-row { border-top: 1px solid #000; }
+
+/* ── HOTKEY MANAGER ──────────────────────────────────────────────────────── */
+body.theme-macse .hk-edit-pane { background: var(--paper); border: 1px solid #000; }
+body.theme-macse .hk-row { background: var(--paper); border: 1px solid #000; font-family: var(--geneva); }
+body.theme-macse .hk-row:hover,
+body.theme-macse .hk-row--selected { background: #000; color: #fff; border-color: #000; }
+body.theme-macse .hk-row-combo,
+body.theme-macse .hk-current-combo { color: inherit; font-family: var(--chicago); }
+body.theme-macse .hk-row-unbound,
+body.theme-macse .hk-tip,
+body.theme-macse .hk-empty { color: #555; }
+body.theme-macse .hk-target-label,
+body.theme-macse .hk-current-label { color: var(--ink); font-family: var(--chicago); }
+body.theme-macse .hk-warn { color: var(--ink); font-weight: 700; }
+body.theme-macse .hk-capture {
+  background: var(--paper); color: var(--ink);
+  border: 1px dashed #000; font-family: var(--chicago);
+}
+body.theme-macse .hk-capture:focus { border-style: solid; border-color: #000; color: var(--ink); }
+body.theme-macse #hk-toggle.hk-toggle--off { background: #000 !important; color: #fff !important; }
+
+/* ── MODALS (Help, Hotkey setup, Expand) ─────────────────────────────────── */
+body.theme-macse .modal-backdrop { background: rgba(0,0,0,0.45); }
+body.theme-macse .modal { background: var(--paper); border: 2px solid #000; }
+body.theme-macse .modal-head { font-family: var(--chicago); font-size: 1rem; padding: 6px 12px; }
+body.theme-macse .modal-body { color: var(--ink); font-family: var(--geneva); }
+body.theme-macse .modal-body h3 {
+  color: var(--ink); font-family: var(--chicago);
+  border-left: 4px solid #000; padding-left: 8px;
+}
+body.theme-macse .modal-body li::marker { color: #000; }
+body.theme-macse .modal-foot { background: var(--paper); border-top: 1px solid #000; }
+body.theme-macse .modal-body kbd {
+  background: var(--paper); color: var(--ink);
+  border: 1px solid #000; font-family: var(--chicago);
+  box-shadow: 1px 1px 0 #000;
+}
+body.theme-macse .modal-body code,
+body.theme-macse .modal-body pre {
+  background: var(--paper); color: var(--ink);
+  border: 1px solid #000; border-left: 1px solid #000;
+  font-family: var(--mono);
+}
+body.theme-macse .copy-row pre { border-right: none; }
+
+body.theme-macse .refiner-default-badge {
+  background: #000; color: #fff; border: 1px solid #000;
+  font-family: var(--chicago); font-weight: 400;
+}
+body.theme-macse .empty { color: #555; font-family: var(--geneva); }
+
+/* Scrollbars — white thumb, black border, on a gray-dither track */
+body.theme-macse .list::-webkit-scrollbar-track,
+body.theme-macse .cat-rows::-webkit-scrollbar-track,
+body.theme-macse .hk-list::-webkit-scrollbar-track {
+  background:
+    linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%) 0 0/2px 2px,
+    #fff;
+}
+body.theme-macse .list::-webkit-scrollbar-thumb,
+body.theme-macse .cat-rows::-webkit-scrollbar-thumb,
+body.theme-macse .hk-list::-webkit-scrollbar-thumb {
+  background: #fff; border: 1px solid #000;
+}
+
+/* Flash-on-copy: a quick invert instead of LCARS' gold glow */
+@keyframes macse-flash { 0% { background: #000; } 100% { background: var(--paper); } }
+body.theme-macse .panel.flash { animation: macse-flash 0.35s steps(2) 1; }
 """

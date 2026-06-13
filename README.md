@@ -65,13 +65,14 @@ You can also create prompts from scratch (**Create new prompt…**) and manage c
 
 ## Visual themes
 
-Five themes ship in the box, all switchable from the **Visual skin** menu:
+Six themes ship in the box, all switchable from the **Visual skin** menu:
 
 - **LCARS** — Star Trek: TNG bridge ops (default)
 - **NES** — 8-bit pixel CRT
 - **BBS** — green-on-black phosphor terminal
 - **Dark** — modern minimal dark
 - **Light** — modern minimal light
+- **MacSE** — 1-bit black & white Classic Mac Finder
 
 Themes change every label, glyph, divider, and dialog button — not just the colors.
 

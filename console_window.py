@@ -1017,6 +1017,7 @@ body {
           <option value="bbs">BBS</option>
           <option value="dark">Dark</option>
           <option value="light">Light</option>
+          <option value="macse">MacSE</option>
         </select>
         <span>CONSOLE</span>
       </div>
@@ -2412,7 +2413,7 @@ window.consoleLoad = function(payload) {
 };
 
 function applyTheme(name) {
-  const known = ["lcars","nes","bbs","dark","light"];
+  const known = ["lcars","nes","bbs","dark","light","macse"];
   if (!known.includes(name)) name = "lcars";
   document.body.className = "theme-" + name;
   const sel = document.getElementById("theme-select");
