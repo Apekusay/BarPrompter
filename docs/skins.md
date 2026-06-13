@@ -71,6 +71,15 @@ These are the menu bar icon characters for the three states. Single Unicode glyp
 ### Window title (1 key)
 - `window_title` — fallback used when `WINDOW_TITLES` doesn't override it.
 
+### Date label (1 key)
+- `date_label` — prefix shown before the `YY.MM.DD` date stamp on cards, the
+  header, and notifications (LCARS → `STARDATE`, NES → `STAGE DATE`, BBS →
+  `SYS DATE:`). Set it to `""` (as Dark and Light do) to show the bare date
+  with no prefix. **Read raw, not through `t()`** — `t()` treats an empty
+  string as "missing" and would fall back to LCARS' `STARDATE`, so an empty
+  label only stays empty because the code reads `THEMES[name]["date_label"]`
+  directly.
+
 ### Section dividers (3 keys)
 - `div_comm`, `div_archive`, `div_system`
 
@@ -189,6 +198,7 @@ Adding a skin called e.g. `vaporwave` is roughly:
        "glyph_busy": "◇",
        "glyph_ok": "▼",
        "window_title": "▽ AESTHETIC ARCHIVE ▽",
+       "date_label": "DATESTREAM",  # or "" for a bare YY.MM.DD with no prefix
        # ... fill in div_*, quit, notif_*, msg_*, dlg_*, btn_* ...
    }
    ```
