@@ -4,7 +4,7 @@ Copy your rough prompt (Cmd+C), click ◣ in menu bar, hit Refine.
 Refined prompt is silently copied to clipboard — paste with Cmd+V.
 
 Requirements:
-    pip install rumps pyperclip anthropic openai keyring pyobjc-framework-WebKit
+    pip install rumps pyperclip anthropic openai keyring truststore pyobjc-framework-WebKit
 
 Credentials are stored securely in the macOS Keychain (service: "BarPrompter").
 Multiple providers are supported (Bedrock proxy, Anthropic direct, DeepSeek,

@@ -13,6 +13,16 @@ keyed as "{provider_key}.{field}" (e.g. "bedrock.auth_token").
 
 import keyring
 
+# Trust the macOS system keychain for TLS (the Bedrock proxy presents a
+# Salesforce-internal CA chain that lives in the keychain but not in certifi's
+# bundle). truststore makes Python's ssl use the same trust store as curl.
+try:
+    import truststore
+
+    truststore.inject_into_ssl()
+except Exception:
+    pass
+
 
 KEYCHAIN_SERVICE = "BarPrompter"
 
@@ -22,11 +32,11 @@ PROVIDERS = {
         "name": "Bedrock Proxy (Anthropic)",
         "kind": "anthropic_bedrock",
         "models": [
-            "anthropic.claude-sonnet-4-5-20250929-v1:0",
-            "anthropic.claude-opus-4-5-20250929-v1:0",
-            "anthropic.claude-haiku-4-5-20251001-v1:0",
+            "claude-sonnet-4-5-20250929",
+            "claude-opus-4-8",
+            "claude-haiku-4-5-20251001",
         ],
-        "default_model": "anthropic.claude-sonnet-4-5-20250929-v1:0",
+        "default_model": "claude-sonnet-4-5-20250929",
         "cred_fields": [
             ("base_url", "Bedrock proxy base URL", False),
             ("auth_token", "Bearer token", True),
@@ -123,11 +133,12 @@ def build_client(provider_key, creds):
     kind = PROVIDERS[provider_key]["kind"]
     if kind == "anthropic_bedrock":
         import anthropic
+        # Passing api_key makes the SDK send `Authorization: Bearer <token>` and
+        # skip AWS SigV4 signing (which would import botocore — not a dependency
+        # and not needed for the bearer-token proxy).
         return anthropic.AnthropicBedrock(
             base_url=creds["base_url"],
-            default_headers={"Authorization": f"Bearer {creds['auth_token']}"},
-            aws_access_key="skip",
-            aws_secret_key="skip",
+            api_key=creds["auth_token"],
             aws_region="us-east-1",
         )
     if kind == "anthropic":
