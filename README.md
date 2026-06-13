@@ -115,6 +115,7 @@ To start BarPrompter automatically at login, drop a launch agent at `~/Library/L
 - **[docs/menu.md](docs/menu.md)** — every menu bar option and submenu, what each one does
 - **[docs/refiners.md](docs/refiners.md)** — named refiners: data model, the Refine submenu, the Console Refiners view, seed set
 - **[docs/skins.md](docs/skins.md)** — the visual theme system: how skins are structured, how to add one
+- **[docs/macse-skin.md](docs/macse-skin.md)** — deep dive on the MacSE (Classic Mac) skin: reference, examples, troubleshooting
 - **[docs/library.md](docs/library.md)** — the prompt library: data model, save flow, Console window, JSON editing
 - **[docs/providers.md](docs/providers.md)** — multi-provider model selection: Bedrock, Anthropic, DeepSeek, OpenAI-compatible
 - **[CLAUDE.md](CLAUDE.md)** — project conventions for AI-assisted edits

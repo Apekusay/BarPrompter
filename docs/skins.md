@@ -283,6 +283,7 @@ The strings lean into the period UI vocabulary — folders instead of categories
 
 ## See also
 
+- [`macse-skin.md`](macse-skin.md) — deep dive on the MacSE (Classic Mac) skin: full reference, examples, troubleshooting
 - [`library.md`](library.md) — how the Console WebView is structured (what your CSS is targeting)
 - [`providers.md`](providers.md) — model/provider configuration
 - [`../USAGE.md`](../USAGE.md) — end-user reference
