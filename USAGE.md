@@ -65,7 +65,7 @@ A "refine" is a single round-trip to your selected model: your copied text is th
 
 1. Copy any text (`⌘C`)
 2. Menu bar → **Refine copied prompt ▸** → pick a refiner (the **✓** one is the default)
-3. Wait for the busy glyph to flip back to idle
+3. A themed **toast** appears top-right and shows *Refining…*, then morphs to *Refined — paste with ⌘V* (the busy glyph flips back to idle in parallel)
 4. `⌘V` — the refined prompt is on your clipboard
 
 ### Refiners
@@ -82,11 +82,13 @@ For the full reference — data model, seed set, invariants — see [docs/refine
 
 > To iterate, refine again on the result that's already on your clipboard: open the submenu and pick a refiner a second time. Each pass tightens the prompt — simple asks usually peak at pass 2, complex briefs often improve through 3–4.
 
-### Save dialog
+### Saving a refine
 
-When a refine completes you're prompted to save it to the archive. The app calls the model twice more (once for a 5–8 word title, once for a category suggestion) and shows you both. You can accept the suggested category, type a new one, or cancel and keep the refine off-archive.
+When a refine completes, the toast offers an inline **＋ Save to Archive** button (alongside **Dismiss**). Click it and the app files the result with no dialog: it calls the model twice more — once for a 5–8 word title, once for a category — and commits, auto-accepting the suggested category. The toast reports *Archiving…* then *Archived ▸ {category}*. If you don't click, the toast auto-dismisses and nothing is saved.
 
 If a title or category call fails, the app falls back to the first line of the body and the **General** bucket — refining itself never blocks on these auxiliary calls.
+
+> To confirm or edit the category before committing, save through the Console instead (a prompt's **SAVE TO LIBRARY** shows the editable category dialog). The toast's Save is the no-friction path.
 
 ---
 
@@ -143,7 +145,7 @@ Anything saved goes into `favorites.json` as a list of `{id, title, body, catego
 
 ### Save flows
 
-- **Refine → Save** dialog (after every refine)
+- **Refine → ＋ Save to Archive** — the inline button on the refine completion toast; auto-titles and auto-accepts the suggested category, no dialog
 - **Quick Save ▸ Prompt** — saves the clipboard as a prompt with an auto-generated title and auto-accepted category, no dialog (falls back to **General** if the category call fails)
 - **Quick Save ▸ Clip** — saves the clipboard verbatim as a clip (no title, no category, no LLM)
 - **Create new prompt…** — opens a dialog to type a fresh prompt body, then runs the same titling/categorizing flow
@@ -195,7 +197,7 @@ Categories are free-text tags. Defaults to **General** if you skip the picker.
 - **Rename** a category — every prompt with the old name is updated
 - **Delete** a category — its prompts move to **General**
 
-The model gets a list of your existing categories every time it's asked to suggest one, so it'll prefer reusing a category over inventing a new one. You can always override its suggestion in the save dialog.
+The model gets a list of your existing categories every time it's asked to suggest one, so it'll prefer reusing a category over inventing a new one. The refine toast's Save auto-accepts that suggestion; to override it before committing, save through the Console's **SAVE TO LIBRARY**, which shows the editable category dialog.
 
 ---
 
@@ -364,6 +366,9 @@ The OpenAI-compatible providers raise this if `pip install openai` hasn't been r
 
 **Refine never returns / busy glyph stuck.**
 Wrong credentials or unreachable provider endpoint. Open the provider's submenu → **Reset … credentials…** to re-enter. For Bedrock proxies, double-check the bearer token isn't expired.
+
+**Refine toast never appears.**
+The toast is a floating panel in the top-right corner. If it doesn't show, check `/tmp/barprompter.err.log` for an AppKit error from `hud.py`. The toast is independent of macOS Notification Center permissions — error *notifications* still need that permission, but the toast doesn't.
 
 **Triggers not firing.**
 The triggers folder is created on first launch. If you `touch` a file before BarPrompter has run once, the folder won't exist. Run the app, then try again. Files are deleted ~500ms after creation; if a file persists, the app isn't running or its trigger watcher crashed (check stderr).

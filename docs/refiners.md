@@ -116,7 +116,7 @@ Refine copied prompt ▸
    Manage refiners…
 ```
 
-Clicking a leaf reads the clipboard, refines it with that refiner, and writes the result back silently — paste with `⌘V`. Same guards as before: empty clipboard → notification, no call; a refine already running → "Transmission in progress"; missing credentials → the provider credential prompt. After a successful refine you're offered **Save to archive?**.
+Clicking a leaf reads the clipboard, refines it with that refiner, and writes the result back to the clipboard — paste with `⌘V`. A themed toast (top-right) tracks the call: *Refining…* while it runs, then *Refined — paste with ⌘V* with an inline **＋ Save to Archive** button. Guards: empty clipboard → fault toast, no call; a refine already running → "Transmission in progress" notification, no second call; missing credentials → the provider credential prompt.
 
 **Manage refiners…** opens the Console straight to the Refiners view.
 

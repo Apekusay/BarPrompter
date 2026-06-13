@@ -28,6 +28,7 @@ import pyperclip
 import rumps
 
 from console_window import ConsoleWindow
+from hud import ToastHUD
 from themes import THEMES, THEME_ORDER, DEFAULT_THEME, t as _t
 from hotkeys import HotkeyManager, format_combo
 from providers import (
@@ -552,6 +553,7 @@ class App(rumps.App):
         self._clips = load_clips()
         self._refiners = load_refiners()
         self._console = ConsoleWindow(on_message=self._handle_console_message, initial_theme=self._theme)
+        self._hud = ToastHUD(theme=self._theme)
         self._rebuild_archive_menu()
         self._rebuild_clips_menu()
         self._rebuild_refine_menu()
@@ -778,6 +780,7 @@ class App(rumps.App):
         self._build_theme_menu()
         # Push to library window
         self._console.set_theme(theme_key, window_title=self.t("window_title"))
+        self._hud.set_theme(theme_key)
         rumps.notification(
             self.t("notif_theme"),
             THEMES[theme_key]["name"],
@@ -1030,13 +1033,17 @@ class App(rumps.App):
     def manage_refiners(self, _):
         self._console.show(self._library_payload(), open_refiners=True)
 
-    def _save_favorite_async(self, body, auto=False):
+    def _save_favorite_async(self, body, auto=False, hud=False):
         """Title + categorize + store a prompt on a worker thread.
 
-        auto=True (Quick Save → Prompt) commits the model's suggested
-        category with no dialog; suggest_category already falls back to
-        DEFAULT_CATEGORY on failure/empty. auto=False shows the editable
-        category dialog (post-refine save, clip SAVE TO LIBRARY, PROMOTE).
+        auto=True (Quick Save → Prompt, refine HUD Save) commits the model's
+        suggested category with no dialog; suggest_category already falls back
+        to DEFAULT_CATEGORY on failure/empty. auto=False shows the editable
+        category dialog (clip SAVE TO LIBRARY, PROMOTE).
+
+        hud=True drives the floating toast through archiving/done/fault — used
+        by the refine completion toast's inline Save so the user gets in-place
+        feedback instead of a Notification Center banner.
         """
         if not self._ensure_client():
             return
@@ -1044,6 +1051,8 @@ class App(rumps.App):
             prev_busy = self._busy
             self._busy = True
             self._set_status("busy", reset=False)
+            if hud:
+                self._hud.show_running("Archiving…")
             try:
                 title = generate_title(self._provider, self._client, self._model, body)
                 suggested = suggest_category(self._provider, self._client, self._model, body, self._categories)
@@ -1063,14 +1072,20 @@ class App(rumps.App):
                 self._favorites.append(entry)
                 self._persist()
                 self._set_status("ok")
-                rumps.notification(
-                    self.t("notif_archived"),
-                    f"{category} ▸ {title}",
-                    f"{self._dated()} — {self.t('msg_committed')}",
-                )
+                if hud:
+                    self._hud.show_done(f"Archived ▸ {category}")
+                else:
+                    rumps.notification(
+                        self.t("notif_archived"),
+                        f"{category} ▸ {title}",
+                        f"{self._dated()} — {self.t('msg_committed')}",
+                    )
             except Exception as e:
                 self._set_status("idle", reset=False)
-                rumps.notification(self.t("notif_fault"), "Save failed", str(e))
+                if hud:
+                    self._hud.show_fault("Save failed")
+                else:
+                    rumps.notification(self.t("notif_fault"), "Save failed", str(e))
             finally:
                 self._busy = prev_busy
         threading.Thread(target=_work, daemon=True).start()
@@ -1624,30 +1639,27 @@ class App(rumps.App):
             text = pyperclip.paste().strip()
             if not text:
                 self._set_status("idle", reset=False)
-                rumps.notification(
-                    self.t("notif_empty"),
-                    self.t("msg_empty_refine"),
-                    self.t("msg_copy_first"),
-                )
+                self._hud.show_fault(self.t("msg_empty_refine"))
                 return
             self._set_status("busy", reset=False)
+            role = (refiner or self._default_refiner()).get("role") or ""
+            self._hud.show_running(f"Refining{(' · ' + role) if role else ''}…")
             refined = self.refine(text, refiner=refiner)
             pyperclip.copy(refined)
             self._set_status("ok")
+            # Completion toast offers an inline Save (auto-categorized, no
+            # modal). The button click spawns the save worker; if untouched the
+            # toast just auto-dismisses.
+            self._hud.show_saveable(
+                "Refined — paste with ⌘V",
+                on_save=lambda: self._save_favorite_async(refined, auto=True, hud=True),
+            )
         except Exception as e:
             self._set_status("idle", reset=False)
+            self._hud.show_fault("Refinement failed")
             rumps.notification(self.t("notif_fault"), "Refinement failed", str(e))
         finally:
             self._busy = False
-        if refined:
-            response = rumps.alert(
-                title=self.t("dlg_save_title"),
-                message=self.t("dlg_save_msg"),
-                ok=self.t("btn_commit"),
-                cancel=self.t("btn_discard"),
-            )
-            if response == 1:
-                self._save_favorite_async(refined)
 
     def show_hotkeys(self, _):
         self._console.show(self._library_payload(), open_hotkeys=True)

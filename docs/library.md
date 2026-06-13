@@ -90,11 +90,11 @@ Writes are atomic-ish: BarPrompter writes the whole file when any change is made
 
 ## Adding prompts
 
-There are four ways to add a prompt. All run the same underlying flow — title generation → category suggestion → write — and all but one let you confirm/override the category first. **Quick Save ▸ Prompt** is the exception: it auto-accepts the suggested category with no dialog.
+There are four ways to add a prompt. All run the same underlying flow — title generation → category suggestion → write. The two no-friction paths (**Refine → Save**, **Quick Save ▸ Prompt**) auto-accept the suggested category with no dialog; the considered paths (Console **SAVE TO LIBRARY**, **Create new prompt…**) let you confirm/override the category first.
 
 ### 1. After a refine
 
-The most common path. Refine a prompt (`Refine copied prompt`), and a "Save to Library?" dialog appears. Click **Save** to enter the title/category flow; **Skip** to discard.
+The most common path. Refine a prompt (`Refine copied prompt`) and the completion toast shows an inline **＋ Save to Archive** button. Click it and the prompt is filed immediately — auto-title, auto-accepted category, no dialog (the toast reports *Archiving…* → *Archived ▸ {category}*). Leave the toast alone and it auto-dismisses without saving.
 
 ### 2. Quick Save ▸ Prompt
 

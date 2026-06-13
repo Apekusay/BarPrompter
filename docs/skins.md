@@ -9,6 +9,7 @@ BarPrompter ships six visual "skins" (themes) that change every user-facing surf
 - [Where strings come from: `THEMES`](#where-strings-come-from-themes)
 - [Per-skin styling: `CSS_THEMES`](#per-skin-styling-css_themes)
 - [Window titles: `WINDOW_TITLES`](#window-titles-window_titles)
+- [Toast HUD palette: `HUD_PALETTES`](#toast-hud-palette-hud_palettes)
 - [How a theme switch flows](#how-a-theme-switch-flows)
 - [Adding a new skin](#adding-a-new-skin)
 - [Style notes per skin](#style-notes-per-skin)
@@ -42,12 +43,14 @@ A skin in BarPrompter is **three coupled tables** in `themes.py`:
 themes.py
 ├─ THEMES          — every user-facing string, per theme
 ├─ CSS_THEMES      — additional CSS appended to the base stylesheet
+├─ HUD_PALETTES    — colors + font for the native refine toast HUD
 └─ WINDOW_TITLES   — NSWindow titles for the Console window
 ```
 
-Plus two helper APIs:
+Plus three helper APIs:
 
 - `t(theme_name, key, default="")` — string lookup with fallback to the default theme (`DEFAULT_THEME`, currently MacSE), then `default`. Used everywhere in `prompt_refiner.py` as `self.t("notif_complete")` etc.
+- `hud_palette(theme_name)` — returns the toast HUD's `{bg, fg, accent, ok, fault, font}` dict for a theme (falls back to the default theme). Used by `hud.py`.
 - `THEME_ORDER` / `DEFAULT_THEME` — controls menu order and the boot-time default/fallback (`DEFAULT_THEME` is `macse`).
 
 The Console always renders the **same base HTML markup**. The body element receives a `class="theme-<name>"` (set in `console_window.py`), and the per-theme CSS uses that class as a scope to override colors, fonts, borders, and ornaments.
@@ -168,6 +171,25 @@ Per-theme NSWindow title for the Console window — overrides `THEMES[name]["win
 
 ---
 
+## Toast HUD palette: `HUD_PALETTES`
+
+The refine **toast HUD** (`hud.py`) is a native `NSPanel`, not part of the Console WebView — so it can't read `CSS_THEMES`. Its look comes from `HUD_PALETTES[name]`, a small dict per skin:
+
+| Key | Used for |
+|---|---|
+| `bg` | Panel background (`#rrggbb`) |
+| `fg` | Status text + the **Dismiss** button |
+| `accent` | "Running" state text and the **＋ Save to Archive** button |
+| `ok` | "Complete" / "Archived" state text |
+| `fault` | Error state text |
+| `font` | A **macOS-resolvable** family name (e.g. `Geneva`, `Menlo`) — the WebView's bundled webfonts aren't available to AppKit, so pick the closest system face |
+
+`hud_palette(name)` looks these up with a fallback to the default theme. The palettes are hand-picked to echo each skin's signature (LCARS orange, NES blue-on-gold, MacSE 1-bit black-on-white — where `accent`/`ok`/`fault` are all the ink color since the skin is monochrome).
+
+When adding a skin, add a `HUD_PALETTES["<name>"]` entry too; if you forget, the HUD falls back to the default theme's palette (it won't crash, but it won't match your skin).
+
+---
+
 ## How a theme switch flows
 
 When the user picks **Visual skin → NES**:
@@ -180,9 +202,10 @@ When the user picks **Visual skin → NES**:
    - Quit item title is updated
    - Theme submenu rebuilt with the new active marker
 4. **Library WebView refresh** — if open, the window's body class is swapped (`document.body.className = "theme-nes"`), which immediately flips every CSS rule scoped to `body.theme-nes`.
-5. A `notif_theme`-titled notification fires.
+5. **Toast HUD** — `self._hud.set_theme("nes")` updates the cached theme key; the next toast renders with the NES palette.
+6. A `notif_theme`-titled notification fires.
 
-Because steps 3 and 4 only re-read string tables and toggle a CSS class, **the switch is fast and free of layout flicker** — no template reload, no WebView recreation.
+Because steps 3–5 only re-read string tables and toggle a CSS class / cached key, **the switch is fast and free of layout flicker** — no template reload, no WebView recreation.
 
 ---
 
@@ -229,7 +252,18 @@ Adding a skin called e.g. `vaporwave` is roughly:
 
    Order in this list = order in the **Visual skin** menu.
 
-4. **Restart the app.** The new skin appears in the menu, ready to pick. No `prompt_refiner.py` changes are needed — every consumer reads strings through `t()` and styles through the body class swap.
+4. **Add the HUD palette** to `themes.py`:
+
+   ```python
+   HUD_PALETTES["vaporwave"] = {
+       "bg": "#2b1055", "fg": "#ff71ce", "accent": "#01cdfe",
+       "ok": "#05ffa1", "fault": "#ff3860", "font": "Avenir Next",
+   }
+   ```
+
+   `font` must be a macOS-resolvable family (not a webfont). Skip this and the refine toast falls back to the default theme's palette.
+
+5. **Restart the app.** The new skin appears in the menu, ready to pick. No `prompt_refiner.py` changes are needed — every consumer reads strings through `t()`, styles through the body class swap, and HUD colors through `hud_palette()`.
 
 ### Tips for new skins
 

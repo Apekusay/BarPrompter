@@ -456,6 +456,28 @@ def t(theme_name, key, default=""):
     return th.get(key) or THEMES[DEFAULT_THEME].get(key) or default
 
 
+# ── HUD toast palette per theme ─────────────────────────────────────
+# The floating refine HUD (hud.py) is a native NSPanel, so it can't read
+# the WebView CSS. These are hand-picked to match each skin's signature:
+# bg/fg are the panel base, accent tints the "running" state, ok the
+# "complete" state, fault errors. Fonts are macOS-resolvable family names
+# (the WebView's bundled webfonts aren't available to AppKit, so we fall
+# back to the closest system face per skin).
+HUD_PALETTES = {
+    "lcars":  {"bg": "#000000", "fg": "#f5f6fa", "accent": "#ff9933", "ok": "#99ccff", "fault": "#cc6666", "font": "Helvetica Neue"},
+    "nes":    {"bg": "#0058f8", "fg": "#fcfcfc", "accent": "#ffa800", "ok": "#00a800", "fault": "#e40000", "font": "Courier New"},
+    "bbs":    {"bg": "#000000", "fg": "#AAAAAA", "accent": "#55FFFF", "ok": "#55FF55", "fault": "#FF5555", "font": "Menlo"},
+    "dark":   {"bg": "#1a1d24", "fg": "#e6e9ef", "accent": "#7aa2ff", "ok": "#7aa2ff", "fault": "#ff6b6b", "font": "Menlo"},
+    "light":  {"bg": "#ffffff", "fg": "#1a1d24", "accent": "#4a6cf7", "ok": "#1f9d55", "fault": "#d64545", "font": "Helvetica Neue"},
+    "macse":  {"bg": "#ffffff", "fg": "#000000", "accent": "#000000", "ok": "#000000", "fault": "#000000", "font": "Geneva"},
+}
+
+
+def hud_palette(theme_name):
+    """Return the HUD color/font dict for the active theme (falls back to default)."""
+    return HUD_PALETTES.get(theme_name) or HUD_PALETTES[DEFAULT_THEME]
+
+
 # ── CSS overrides per theme (appended after the base stylesheet) ────
 
 CSS_THEMES = {}

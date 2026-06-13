@@ -133,6 +133,11 @@ key you care about. Key groups:
 > Since MacSE *is* `DEFAULT_THEME`, a missing MacSE key has no other skin to
 > borrow from and resolves to the empty default — so fill every key you need.
 
+> **Separate from this table:** the refine **toast HUD** colors/font live in
+> `HUD_PALETTES["macse"]` (a `{bg, fg, accent, ok, fault, font}` dict), not in
+> `THEMES`. MacSE's is 1-bit: `bg` white, everything else black ink, `font`
+> `Geneva`. See [skins.md → Toast HUD palette](skins.md#toast-hud-palette-hud_palettes).
+
 ### 5.3 CSS table — `CSS_THEMES["macse"]`
 
 A raw CSS string **appended** after the base stylesheet. **Every rule must be

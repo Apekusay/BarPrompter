@@ -23,10 +23,10 @@ A small glyph (e.g. **◣**) appears in your menu bar. On first refine, you'll b
 
 1. Copy your rough prompt (`⌘C`) — from any app
 2. Click the menu bar glyph → **"Refine copied prompt ▸"** and pick a **refiner** (the **✓** one is the default)
-3. Watch the icon: **idle → busy → done**
+3. A themed **toast** appears top-right: *Refining…* while the model works, then *Refined — paste with ⌘V* when done
 4. Paste (`⌘V`) — the refined prompt is on your clipboard
 
-After every refine you'll be offered to save the result to your **Prompt Archive** with an auto-generated title and category.
+The completion toast carries an inline **＋ Save to Archive** button. Click it to file the refine in your **Prompt Archive** with an auto-generated title and category — no dialog. Ignore it and the toast auto-dismisses.
 
 A **refiner** is a named system prompt that controls *how* your text is rewritten — "make it concise," "turn it into documentation," "draft a PRD," etc. BarPrompter ships with **General Refiner** (the default), **Documentation**, and **PRD/ERD**, and you can add your own. See [`docs/refiners.md`](docs/refiners.md).
 
