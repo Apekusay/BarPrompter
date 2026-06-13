@@ -111,8 +111,10 @@ points** in `console_window.py`. Below is every field MacSE defines or touches.
 ### 5.2 String table — `THEMES["macse"]`
 
 All values are `str`. The lookup helper `t(theme, key, default="")` falls back to
-LCARS for any **missing or empty** key — so an omitted key leaks LCARS phrasing
-rather than erroring. Key groups:
+the default theme (`DEFAULT_THEME`) for any **missing or empty** key. MacSE is
+now `DEFAULT_THEME`, so a missing MacSE key resolves to MacSE itself — i.e. to
+the empty default — rather than borrowing another skin's phrasing. Fill every
+key you care about. Key groups:
 
 | Key group | Count | Required | Description | MacSE values (examples) |
 |---|---|---|---|---|
@@ -127,8 +129,9 @@ rather than erroring. Key groups:
 | `dlg_*` | ~16 | Recommended | Dialog titles + bodies (paired, e.g. `dlg_save_title` + `dlg_save_msg`). | e.g. `dlg_help_title` → `About BarPrompter` |
 | `btn_*` | 11 | Recommended | Button labels. | e.g. `btn_discard` → `Don't Save`, `btn_engage` → `OK` |
 
-> **Default value rule:** any key not present in `THEMES["macse"]` resolves to
-> the LCARS string. There is no per-key "default" beyond that fallback.
+> **Default value rule:** `t()` falls back to `DEFAULT_THEME` for a missing key.
+> Since MacSE *is* `DEFAULT_THEME`, a missing MacSE key has no other skin to
+> borrow from and resolves to the empty default — so fill every key you need.
 
 ### 5.3 CSS table — `CSS_THEMES["macse"]`
 
@@ -214,7 +217,7 @@ scoped to `body.theme-macse`.** Key declarations:
 - **Dither is resolution-dependent.** The 50%-gray desktop is a `2px` checkerboard. On non-Retina displays or at heavy browser zoom it can shimmer (moiré). This is faithful to the era but is a rendering artifact, not a bug.
 - **`-webkit-font-smoothing: none` is WebKit-specific.** The Console is a `WKWebView`, so this is fine in-app; the same CSS viewed in a non-WebKit browser would antialias and look softer.
 - **Glyph width.** Menu-bar glyphs are kept to single characters (`❖`, `▥`, `✓`) to avoid menu-bar layout wobble; substituting wider/emoji glyphs may shift the bar.
-- **Strings fall back, CSS does not.** A missing string key degrades gracefully to LCARS phrasing; a missing CSS override degrades to **LCARS visuals** (orange, rounded), which breaks the 1-bit illusion. When extending the skin, every new Console element needs a `body.theme-macse` rule.
+- **Strings fall back, CSS does not.** A missing string key falls back to `DEFAULT_THEME` — and since MacSE *is* the default, that just yields the empty default rather than another skin's phrasing. A missing CSS override, by contrast, degrades to the **LCARS-derived base visuals** (orange, rounded), which breaks the 1-bit illusion. When extending the skin, every new Console element needs a `body.theme-macse` rule.
 - **Skin switching is in-place, not a reload.** Switching to/from MacSE only swaps the `body` class and re-reads string tables — no WebView rebuild. Any state that lives purely in the DOM (an open modal, an in-progress inline edit) persists across the switch and simply repaints.
 - **Scope discipline is load-bearing.** Any MacSE rule accidentally left unscoped (without `body.theme-macse`) will bleed into LCARS/NES/BBS/Dark/Light. There is no automated guard; correctness depends on the scoping convention.
 

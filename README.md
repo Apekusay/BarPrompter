@@ -1,6 +1,6 @@
 # BarPrompter — Mac Menu Bar Prompt Library
 
-A lightweight Mac menu bar app that **refines your rough prompts** using your choice of LLM, and doubles as a **personal prompt library** with categories, hotkeys, and a full-screen browser Console (skinnable — the default look is LCARS). Works system-wide — any app, any window.
+A lightweight Mac menu bar app that **refines your rough prompts** using your choice of LLM, and doubles as a **personal prompt library** with categories, hotkeys, and a full-screen browser Console (skinnable — the default look is a 1-bit Classic Mac Finder). Works system-wide — any app, any window.
 
 Type a rough prompt anywhere, copy it, and one click later you've got a clean, actionable prompt back on your clipboard.
 
@@ -54,7 +54,7 @@ See [`USAGE.md`](USAGE.md#providers--models) for the full provider matrix, inclu
 Every saved prompt lives under `~/Library/Application Support/BarPrompter/favorites.json` and is browsable three ways:
 
 - **Menu bar → Prompts ▸** — fast keyboard-driven submenus, grouped by category
-- **Open Console** — the full-screen Console (Star Trek bridge UI under the default LCARS skin) with filter, load, clone, edit, rename, move, delete
+- **Open Console** — the full-screen Console (Classic Mac Finder under the default MacSE skin) with filter, load, clone, edit, rename, move, delete
 - **Edit archive (TextEdit)…** — raw JSON, then **Re-sync archive** to reload without restarting
 
 You can also create prompts from scratch (**Create new prompt…**) and manage categories (**Manage categories…**, which opens the Console's category manager to add, rename, or delete them).
@@ -67,12 +67,12 @@ You can also create prompts from scratch (**Create new prompt…**) and manage c
 
 Six themes ship in the box, all switchable from the **Visual skin** menu:
 
-- **LCARS** — Star Trek: TNG bridge ops (default)
+- **MacSE** — 1-bit black & white Classic Mac Finder (default)
+- **LCARS** — Star Trek: TNG bridge ops
 - **NES** — 8-bit pixel CRT
 - **BBS** — green-on-black phosphor terminal
 - **Dark** — modern minimal dark
 - **Light** — modern minimal light
-- **MacSE** — 1-bit black & white Classic Mac Finder
 
 Themes change every label, glyph, divider, and dialog button — not just the colors.
 

@@ -26,7 +26,7 @@ BarPrompter ships six visual "skins" (themes) that change every user-facing surf
 | `light` | Light | Modern minimal light | ○ / ◑ / ✓ |
 | `macse` | MacSE | 1-bit B&W Classic Mac Finder | ❖ / ▥ / ✓ |
 
-LCARS is the default skin, and its look is the *base* — every other skin is implemented as a delta on top of the base markup (which defaults to the LCARS chrome).
+**MacSE** is the default skin (`DEFAULT_THEME`), but **LCARS is the structural *base*** — every skin, MacSE included, is implemented as a delta on top of the same base markup, whose un-overridden chrome reads as LCARS. "Default skin" (what you see on first launch) and "base look" (what the shared markup falls back to) are two different things.
 
 > **Important — where the LCARS look lives.** The HTML template's inline `<style>` block (in `console_window.py`) is **theme-agnostic structural CSS**: layout, the default chrome (elbows, side blocks, segment bars — which read as LCARS until a skin overrides them), default proportions. It is not "the LCARS theme." Every theme uses it, including LCARS. Anything that should change *only when the LCARS skin is active* (font sizes, padding, color tweaks specific to LCARS) belongs in `CSS_THEMES["lcars"]` scoped to `body.theme-lcars`, exactly like every other theme. Editing the base stylesheet to "make LCARS bigger" leaks into NES/BBS/Dark/Light unless they happen to override the same selector — don't rely on that. **Per-skin tweak → `CSS_THEMES["<skin>"]`. Cross-skin structural change → base stylesheet.**
 
@@ -47,8 +47,8 @@ themes.py
 
 Plus two helper APIs:
 
-- `t(theme_name, key, default="")` — string lookup with fallback to LCARS, then `default`. Used everywhere in `prompt_refiner.py` as `self.t("notif_complete")` etc.
-- `THEME_ORDER` / `DEFAULT_THEME` — controls menu order and the boot-time fallback.
+- `t(theme_name, key, default="")` — string lookup with fallback to the default theme (`DEFAULT_THEME`, currently MacSE), then `default`. Used everywhere in `prompt_refiner.py` as `self.t("notif_complete")` etc.
+- `THEME_ORDER` / `DEFAULT_THEME` — controls menu order and the boot-time default/fallback (`DEFAULT_THEME` is `macse`).
 
 The Console always renders the **same base HTML markup**. The body element receives a `class="theme-<name>"` (set in `console_window.py`), and the per-theme CSS uses that class as a scope to override colors, fonts, borders, and ornaments.
 
@@ -77,9 +77,9 @@ These are the menu bar icon characters for the three states. Single Unicode glyp
   header, and notifications (LCARS → `STARDATE`, NES → `STAGE DATE`, BBS →
   `SYS DATE:`). Set it to `""` (as Dark and Light do) to show the bare date
   with no prefix. **Read raw, not through `t()`** — `t()` treats an empty
-  string as "missing" and would fall back to LCARS' `STARDATE`, so an empty
-  label only stays empty because the code reads `THEMES[name]["date_label"]`
-  directly.
+  string as "missing" and would fall back to the default theme's `date_label`,
+  so an empty label only stays empty because the code reads
+  `THEMES[name]["date_label"]` directly.
 
 ### Section dividers (3 keys)
 - `div_comm`, `div_archive`, `div_system`
@@ -119,7 +119,7 @@ btn_discard      btn_create      btn_cancel       btn_skip_save
 btn_apply        btn_done        btn_got_it
 ```
 
-If a key is missing for a theme, `t()` falls back to LCARS. This means **you don't strictly need to fill every key** — but partial themes will leak LCARS phrasing, which usually breaks the vibe.
+If a key is missing for a theme, `t()` falls back to the default theme (`DEFAULT_THEME`). This means **you don't strictly need to fill every key** — but partial themes will leak the default theme's phrasing, which usually breaks the vibe.
 
 ---
 
@@ -204,7 +204,7 @@ Adding a skin called e.g. `vaporwave` is roughly:
    }
    ```
 
-   Anything you skip falls back to LCARS phrasing.
+   Anything you skip falls back to the default theme's phrasing.
 
 2. **Add the CSS** to `themes.py`:
 

@@ -447,11 +447,11 @@ THEMES = {
 
 
 THEME_ORDER = ["lcars", "nes", "bbs", "dark", "light", "macse"]
-DEFAULT_THEME = "lcars"
+DEFAULT_THEME = "macse"
 
 
 def t(theme_name, key, default=""):
-    """Look up a string for the active theme, falling back to LCARS then default."""
+    """Look up a string for the active theme, falling back to the default theme (DEFAULT_THEME) then default."""
     th = THEMES.get(theme_name) or THEMES[DEFAULT_THEME]
     return th.get(key) or THEMES[DEFAULT_THEME].get(key) or default
 
