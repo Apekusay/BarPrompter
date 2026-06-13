@@ -195,11 +195,12 @@ HOTKEY_INSTRUCTIONS_TEXT = (
 )
 
 
-def stardate(dt=None):
-    """A whimsical stardate-ish string. Uses ISO date because real stardates are nonsense."""
+def datestamp(dt=None):
+    """Short YY.MM.DD date stamp (the per-theme label, e.g. STARDATE for LCARS,
+    is prepended separately by callers)."""
     if dt is None:
         dt = datetime.now(timezone.utc)
-    return dt.strftime("%Y.%j")
+    return dt.strftime("%y.%m.%d")
 
 
 def prompt_for_provider_credentials(provider_key, theme=DEFAULT_THEME):
@@ -679,6 +680,13 @@ class App(rumps.App):
     def t(self, key, default=""):
         return _t(self._theme, key, default)
 
+    def _dated(self):
+        """'<theme date label> YY.MM.DD', or just the date when the theme has no
+        label (dark/light). Read raw, not via t(), since t() treats an empty
+        label as missing and would fall back to LCARS' STARDATE."""
+        label = THEMES.get(self._theme, {}).get("date_label", "")
+        return f"{label} {datestamp()}".strip()
+
     def _build_model_menu(self):
         self._model_menu.clear()
         for pk in PROVIDER_ORDER:
@@ -740,7 +748,7 @@ class App(rumps.App):
         rumps.notification(
             self.t("notif_creds"),
             f"{PROVIDERS[provider_key]['name']} credentials saved",
-            f"Stardate {stardate()}",
+            self._dated(),
         )
 
     def _build_theme_menu(self):
@@ -821,6 +829,7 @@ class App(rumps.App):
                 "ok": self.t("glyph_ok"),
             },
             "help_title": self.t("dlg_help_title"),
+            "date_label": THEMES.get(self._theme, {}).get("date_label", ""),
         }
 
     def _persist(self):
@@ -1057,7 +1066,7 @@ class App(rumps.App):
                 rumps.notification(
                     self.t("notif_archived"),
                     f"{category} ▸ {title}",
-                    f"Stardate {stardate()} — {self.t('msg_committed')}",
+                    f"{self._dated()} — {self.t('msg_committed')}",
                 )
             except Exception as e:
                 self._set_status("idle", reset=False)
@@ -1080,7 +1089,7 @@ class App(rumps.App):
         rumps.notification(
             self.t("notif_complete"),
             "Clip saved",
-            f"Stardate {stardate()}",
+            self._dated(),
         )
 
     def _prompt_category(self, title, suggested):
@@ -1185,7 +1194,7 @@ class App(rumps.App):
         rumps.notification(
             self.t("notif_resync"),
             f"{len(self._favorites)} record(s) / {len(self._categories)} categories",
-            f"Stardate {stardate()}",
+            self._dated(),
         )
 
     @rumps.clicked(LBL_MANAGE_CATEGORIES)
@@ -1261,7 +1270,7 @@ class App(rumps.App):
                 rumps.notification(
                     self.t("notif_created"),
                     clone["title"],
-                    f"Stardate {stardate()}",
+                    self._dated(),
                 )
             return
         if action == "delete":
@@ -1300,7 +1309,7 @@ class App(rumps.App):
             rumps.notification(
                 self.t("notif_created"),
                 f"{category} ▸ {title}",
-                f"Stardate {stardate()}",
+                self._dated(),
             )
             return
         if action == "edit":
@@ -1319,7 +1328,7 @@ class App(rumps.App):
             rumps.notification(
                 self.t("notif_updated"),
                 new_title,
-                f"Stardate {stardate()}",
+                self._dated(),
             )
             return
         if action == "move":

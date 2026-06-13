@@ -1044,6 +1044,8 @@ body {
         </div>
         <div class="header-right">
           <div class="subtitle" id="stardate">STARDATE __PLACEHOLDER__</div>
+          <!-- #stardate is populated by JS (refreshDateBadges) once the theme's date label is known -->
+
         </div>
       </div>
 
@@ -1054,7 +1056,7 @@ body {
       <div class="creator" id="creator">
         <div class="creator-head">
           <span>NEW RECORD</span>
-          <span class="creator-sd">SD <span id="creator-sd">—</span></span>
+          <span class="creator-sd"><span id="creator-sd">—</span></span>
         </div>
         <div class="creator-body">
           <label>TITLE</label>
@@ -1179,7 +1181,7 @@ body {
   <div class="modal-backdrop" id="hotkey-modal" onclick="if(event.target===this) closeHotkeys()">
     <div class="modal">
       <div class="modal-head">
-        <span>⌘ HOTKEY SETUP — STARDATE <span id="modal-stardate">—</span></span>
+        <span>⌘ HOTKEY SETUP — <span id="modal-stardate">—</span></span>
         <button class="copy-mini" onclick="closeHotkeys()">CLOSE</button>
       </div>
       <div class="modal-body">
@@ -1238,7 +1240,7 @@ body {
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelp()">
     <div class="modal">
       <div class="modal-head">
-        <span><span id="help-title">❔ OPERATIONS BRIEFING</span> — STARDATE <span id="help-stardate">—</span></span>
+        <span><span id="help-title">❔ OPERATIONS BRIEFING</span> — <span id="help-stardate">—</span></span>
         <button class="copy-mini" onclick="closeHelp()">CLOSE</button>
       </div>
       <div class="modal-body">
@@ -1315,6 +1317,22 @@ let FILTER = "";
 let ACTIVE_CAT = "__all__";
 let GLYPHS = {idle: "◣", busy: "◢", ok: "◤"};
 let HELP_TITLE = "OPERATIONS BRIEFING";
+let DATE_LABEL = "STARDATE";  // per-theme; "" means show the date with no prefix
+
+// "<label> YY.MM.DD" for an ISO date, or just the date when the theme has no label.
+function dateBadge(iso) {
+  const d = formatStardate(iso);
+  return DATE_LABEL ? DATE_LABEL + " " + d : d;
+}
+function todayBadge() {
+  const d = todayStardate();
+  return DATE_LABEL ? DATE_LABEL + " " + d : d;
+}
+// Refresh the always-visible header date badge with today's date + theme label.
+function refreshDateBadges() {
+  const sd = document.getElementById("stardate");
+  if (sd) sd.textContent = todayBadge();
+}
 
 function send(action, payload) {
   try {
@@ -1331,14 +1349,13 @@ function escapeHtml(s) {
     .replace(/'/g, "&#039;");
 }
 
+function pad2(n) { return String(n).padStart(2, "0"); }
+
 function formatStardate(iso) {
   if (!iso) return "—";
   try {
     const d = new Date(iso);
-    const year = d.getUTCFullYear();
-    const start = new Date(Date.UTC(year, 0, 0));
-    const diff = (d - start) / 86400000;
-    return year + "." + String(Math.floor(diff)).padStart(3, "0");
+    return pad2(d.getUTCFullYear() % 100) + "." + pad2(d.getUTCMonth() + 1) + "." + pad2(d.getUTCDate());
   } catch { return "—"; }
 }
 
@@ -1417,7 +1434,6 @@ function render() {
     const title = escapeHtml(item.title || "(untitled)");
     const body = escapeHtml(item.body || "");
     const cat = escapeHtml(item.category || "General");
-    const date = formatStardate(item.created_at);
     const rawTitle = (item.title || "").replace(/"/g, "&quot;");
     return `
       <div class="panel" data-id="${item.id}">
@@ -1426,7 +1442,7 @@ function render() {
             <span class="panel-idx">${idx}</span>
             <span class="panel-cat">${cat}</span>
             <span class="panel-title">${title}</span>
-            <span class="panel-stardate">SD ${date}</span>
+            <span class="panel-stardate">${dateBadge(item.created_at)}</span>
             <span class="expand-chevron">▸</span>
           </div>
           <div class="panel-row panel-row--actions" onclick="event.stopPropagation()">
@@ -1488,14 +1504,13 @@ function renderClips() {
   list.innerHTML = filtered.map((clip, i) => {
     const idx = String(i + 1).padStart(2, "0");
     const body = escapeHtml(clip.body || "");
-    const date = formatStardate(clip.created_at);
     return `
       <div class="panel panel--clip" data-clip-id="${clip.id}">
         <div class="panel-head">
           <div class="panel-row panel-row--meta">
             <span class="panel-idx">${idx}</span>
             <span class="panel-cat">CLIP</span>
-            <span class="panel-stardate">SD ${date}</span>
+            <span class="panel-stardate">${dateBadge(clip.created_at)}</span>
           </div>
           <div class="panel-row panel-row--actions">
             <span class="panel-actions">
@@ -1843,15 +1858,13 @@ function commitEdit(id, ev) {
 
 function todayStardate() {
   const d = new Date();
-  const start = new Date(Date.UTC(d.getUTCFullYear(), 0, 0));
-  const diff = (d - start) / 86400000;
-  return d.getUTCFullYear() + "." + String(Math.floor(diff)).padStart(3, "0");
+  return pad2(d.getUTCFullYear() % 100) + "." + pad2(d.getUTCMonth() + 1) + "." + pad2(d.getUTCDate());
 }
 
 window.startCreate = function(prefillBody) {
   setSection("creator");
   const c = document.getElementById("creator");
-  document.getElementById("creator-sd").textContent = todayStardate();
+  document.getElementById("creator-sd").textContent = todayBadge();
   // Pre-fill category with the current filter, if any
   const catInput = document.getElementById("creator-category");
   catInput.value = (ACTIVE_CAT && ACTIVE_CAT !== "__all__") ? ACTIVE_CAT : "";
@@ -2025,7 +2038,7 @@ document.getElementById("search").addEventListener("input", (e) => {
 
 window.showHelp = function() {
   const sd = document.getElementById("help-stardate");
-  if (sd) sd.textContent = todayStardate();
+  if (sd) sd.textContent = todayBadge();
   const ht = document.getElementById("help-title");
   if (ht) ht.textContent = HELP_TITLE;
   const gi = document.getElementById("help-glyph-idle");
@@ -2148,6 +2161,8 @@ function hkLabelForAction(aid) {
 
 window.openHotkeyManager = function() {
   setSection("hotkey-manager");
+  const msd = document.getElementById("modal-stardate");
+  if (msd) msd.textContent = todayBadge();
   hkSwitchTab(HK_TAB || "menu");
   hkUpdateToggleBtn();
   hkRenderEditPane();
@@ -2382,10 +2397,12 @@ window.consoleLoad = function(payload) {
     if (Array.isArray(payload.menu_targets)) MENU_TARGETS = payload.menu_targets;
     if (payload.glyphs && typeof payload.glyphs === "object") GLYPHS = payload.glyphs;
     if (typeof payload.help_title === "string" && payload.help_title) HELP_TITLE = payload.help_title;
+    if (typeof payload.date_label === "string") DATE_LABEL = payload.date_label;
     if (payload.theme) {
       applyTheme(payload.theme);
     }
   }
+  refreshDateBadges();
   render();
   if (window.hkRefreshIfOpen) hkRefreshIfOpen();
   const cm = document.getElementById("cat-manager");
@@ -2584,7 +2601,7 @@ class ConsoleWindow:
         window.contentView().addSubview_(webview)
 
         from datetime import datetime, timezone
-        sd = datetime.now(timezone.utc).strftime("%Y.%j")
+        sd = datetime.now(timezone.utc).strftime("%y.%m.%d")
         css = "\n".join(CSS_THEMES.values())
         html = HTML_TEMPLATE.replace("__PLACEHOLDER__", sd).replace("__THEME_CSS__", css)
         # Apply initial body class on the inline <body> tag

@@ -22,6 +22,7 @@ THEMES = {
         "glyph_busy": "◐",
         "glyph_ok": "◉",
         "window_title": "LCARS // Prompt Archive",
+        "date_label": "STARDATE",
 
         # Section dividers (menu bar)
         "div_comm": "── COMM OPS ──",
@@ -97,6 +98,7 @@ THEMES = {
         "glyph_busy": "◆",
         "glyph_ok": "✚",
         "window_title": "★ Prompt World",
+        "date_label": "STAGE DATE",
 
         "div_comm": "═ WORLD 1-1 ═",
         "div_archive": "═ ITEM BLOCK ═",
@@ -166,6 +168,7 @@ THEMES = {
         "glyph_busy": "▒",
         "glyph_ok": "█",
         "window_title": "BBS :: Prompt Archive",
+        "date_label": "SYS DATE:",
 
         "div_comm": "══ MAIN MENU ══",
         "div_archive": "══ FILE AREA ══",
@@ -235,6 +238,7 @@ THEMES = {
         "glyph_busy": "◐",
         "glyph_ok": "✓",
         "window_title": "Prompt Library",
+        "date_label": "",
 
         "div_comm": "── Actions ──",
         "div_archive": "── Library ──",
@@ -304,6 +308,7 @@ THEMES = {
         "glyph_busy": "◑",
         "glyph_ok": "✓",
         "window_title": "Prompt Library",
+        "date_label": "",
 
         "div_comm": "── Actions ──",
         "div_archive": "── Library ──",
