@@ -47,7 +47,7 @@ Single surface for the common loop "tweak this clipboard text → maybe refine i
 
 Both leaves are bindable as global hotkeys (Hotkey Manager → MENU tab → **Open Clipboard As: Prompt** / **Open Clipboard As: Clip**).
 
-Implementation: the **Prompt** leaf reuses the `creator` panel (now accepting a pre-fill body via `startCreate(prefillBody)`); the **Clip** leaf opens the `clip-editor` sibling panel, with bridge actions `clip_write` / `clip_refine` / `clip_save` / `clip_save_clip`. Refine runs on a worker thread and pushes the result back via `applyRefinement`.
+Implementation: the **Prompt** leaf reuses the `creator` panel (now accepting a pre-fill body via `startCreate(prefillBody)`); the **Clip** leaf opens the `clip-editor` sibling panel, with bridge actions `clip_write` / `clip_refine` / `clip_save` / `clip_save_clip`. Refine runs on a worker thread and pushes the result back via `applyRefinement`. The Console clips view also has a standalone `clip-builder` panel (＋ NEW CLIP → `clip_create`) for typing a clip from scratch.
 
 ### Refine copied prompt ▸  *(submenu)*
 
@@ -99,7 +99,7 @@ Quick-access list of every saved clip (small text snippets — no title, no cate
 
 **Clicking any item copies its body to the clipboard.** Below the items: **Manage clips…** opens the Console with the **CLIPS** view active.
 
-Clips are saved by **Quick Save ▸ Clip** or the **SAVE CLIP** button in the Clipboard Editor (see [Open Clipboard As](#open-clipboard-as--submenu)). They never get auto-titled or auto-categorized — promote a clip to a full prompt from the Console window's clip view if you want that.
+Clips are saved by **Quick Save ▸ Clip**, the **SAVE CLIP** button in the Clipboard Editor (see [Open Clipboard As](#open-clipboard-as--submenu)), or the **＋ NEW CLIP** button in the Console clips view. They never get auto-titled or auto-categorized — promote a clip to a full prompt from the Console window's clip view if you want that.
 
 ### Open Console
 

@@ -1216,6 +1216,22 @@ body {
         </div>
       </div>
 
+      <div class="creator clip-builder" id="clip-builder">
+        <div class="creator-head">
+          <span>NEW CLIP</span>
+          <span class="creator-sd">BUFFER</span>
+        </div>
+        <div class="creator-body">
+          <label>BODY (stored verbatim — no model, no title)</label>
+          <textarea id="clip-builder-body" placeholder="Paste or type the snippet you want to keep…"></textarea>
+          <div class="creator-foot">
+            <button class="pill" id="clip-builder-commit" onclick="commitClip()">COMMIT</button>
+            <button class="pill pill--violet" id="clip-builder-clear" onclick="clearClip()">CLEAR</button>
+            <button class="pill pill--alert" id="clip-builder-cancel" onclick="cancelClip()">CANCEL</button>
+          </div>
+        </div>
+      </div>
+
       <div class="list" id="list"></div>
     </main>
   </div>
@@ -1558,13 +1574,16 @@ function renderClips() {
   pool.sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
   const f = FILTER.toLowerCase();
   const filtered = !f ? pool : pool.filter(x => (x.body || "").toLowerCase().includes(f));
+  const header = `<div class="refiners-bar">
+      <button class="pill pill--gold" onclick="startClip()">＋ NEW CLIP</button>
+    </div>`;
   if (!filtered.length) {
-    list.innerHTML = '<div class="empty">' +
-      (CLIPS.length ? "NO MATCHING CLIPS" : "NO CLIPS — SAVE ONE FROM THE CLIPBOARD EDITOR") +
+    list.innerHTML = header + '<div class="empty">' +
+      (CLIPS.length ? "NO MATCHING CLIPS" : "NO CLIPS — ADD ONE OR SAVE FROM THE CLIPBOARD EDITOR") +
       "</div>";
     return;
   }
-  list.innerHTML = filtered.map((clip, i) => {
+  list.innerHTML = header + filtered.map((clip, i) => {
     const idx = String(i + 1).padStart(2, "0");
     const body = escapeHtml(clip.body || "");
     return `
@@ -1634,6 +1653,33 @@ function clipCommitEdit(id) {
   send("clip_edit", {id, body});
   const p = document.querySelector(`.panel[data-clip-id="${id}"]`);
   if (p) p.classList.remove("editing");
+}
+
+// ── NEW CLIP (body-only creator, mirrors the refiner builder) ──
+window.startClip = function() {
+  setSection("clip-builder");
+  const ta = document.getElementById("clip-builder-body");
+  ta.value = "";
+  ta.focus();
+  document.getElementById("clip-builder").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+function clearClip() {
+  const ta = document.getElementById("clip-builder-body");
+  ta.value = "";
+  ta.focus();
+}
+
+function cancelClip() {
+  openClipsView();
+}
+
+function commitClip() {
+  const ta = document.getElementById("clip-builder-body");
+  const body = ta.value;
+  if (!body.trim()) { alert("Body cannot be empty."); return; }
+  send("clip_create", {body});
+  openClipsView();
 }
 
 // ── REFINERS ──
@@ -1749,7 +1795,7 @@ function commitRefiner() {
 
 // Mutually-exclusive sections: only one of creator/clip-editor/cat-manager/list visible at a time.
 function setSection(name) {
-  ["creator", "clip-editor", "cat-manager", "hotkey-manager", "refiner-builder", "quick-qa"].forEach(id => {
+  ["creator", "clip-editor", "clip-builder", "cat-manager", "hotkey-manager", "refiner-builder", "quick-qa"].forEach(id => {
     const el = document.getElementById(id);
     if (el && id !== name) el.classList.remove("open");
   });

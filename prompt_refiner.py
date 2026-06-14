@@ -1628,6 +1628,12 @@ class App(rumps.App):
                 self._clips.insert(idx + 1, clone)
                 self._persist_clips()
             return
+        if action == "clip_create":
+            body = msg.get("body") or ""
+            if not body.strip():
+                return
+            self._save_clip(body)
+            return
         if action == "creator_improve":
             body = msg.get("body") or ""
             if not body.strip() or not self._ensure_client():

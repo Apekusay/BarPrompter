@@ -283,10 +283,11 @@ Schema: `{"clips": [{...}, ...]}`. There's no category list — clips have no ca
 
 ### Saving a clip
 
-There are two entry points, both backed by the same `_save_clip` logic:
+There are three entry points, all backed by the same `_save_clip` logic:
 
 - **Menu bar → Quick Save ▸ Clip** — saves the current clipboard directly.
 - The **SAVE CLIP** button in the Clipboard Editor — saves the editor's textarea contents (and closes the editor afterward).
+- The **＋ NEW CLIP** button in the Console clips view — opens a body-only builder; COMMIT (bridge action `clip_create`) saves the typed text and returns to the clips list.
 
 Either way it:
 
@@ -302,7 +303,7 @@ No LLM calls. No dialog. No retention cap — clips live until you delete them.
 Two surfaces:
 
 1. **Menu bar → Clips ▸** — newest-first list of `NN ▸ <first 60 chars>` items. Click an item to copy its body to the clipboard. The `Manage clips…` entry at the bottom opens the Console with the clips view active.
-2. **Console window → CLIPS sidebar button** — toggles into the clips view. Each clip renders as a panel card with its body shown in full and five action pills:
+2. **Console window → CLIPS sidebar button** — toggles into the clips view. A **＋ NEW CLIP** button sits at the top-right (mirroring the Refiners view's ＋ NEW REFINER); each clip renders as a panel card with its body shown in full and five action pills:
 
    | Pill | Effect |
    |---|---|

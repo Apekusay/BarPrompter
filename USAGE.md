@@ -182,7 +182,7 @@ The window also re-renders when you change theme — every skin restyles the sam
 
 A **clip** is a text snippet with no title and no category — saved in `clips.json` next to `favorites.json`. Use clips for "I just want to stash this somewhere" without going through the prompt save flow.
 
-- **Save**: **Menu bar → Quick Save ▸ Clip** stashes the current clipboard instantly; or **Menu bar → Open Clipboard As ▸ Clip** to review/edit the text first, then click **SAVE CLIP**.
+- **Save**: **Menu bar → Quick Save ▸ Clip** stashes the current clipboard instantly; **Menu bar → Open Clipboard As ▸ Clip** to review/edit the text first, then click **SAVE CLIP**; or the **＋ NEW CLIP** button in the Console clips view to type one directly.
 - **Browse**: **Menu bar → Clips ▸** (click an item to copy), or the **✂ CLIPS** button in the Console sidebar.
 - **Load / Clone / Edit / Promote / Delete**: from the Console's clips view. **PROMOTE** runs the auto-title + auto-categorize flow and turns the clip into a full prompt.
 
