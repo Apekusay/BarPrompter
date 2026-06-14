@@ -10,6 +10,7 @@ A **refiner** is a named system prompt that controls *how* your rough text gets 
 - [The default refiner](#the-default-refiner)
 - [Shipped seed refiners](#shipped-seed-refiners)
 - [Menu bar submenu](#menu-bar-submenu)
+- [Custom refine](#custom-refine)
 - [Console: the Refiners view](#console-the-refiners-view)
 - [The builder panel](#the-builder-panel)
 - [Invariants](#invariants)
@@ -105,7 +106,7 @@ The seed set is defined in `prompt_refiner.py` (`SEED_REFINERS`), so it ships wi
 
 ## Menu bar submenu
 
-**Refine copied prompt ▸** is a submenu with one leaf per refiner, the default prefixed with **✓**, followed by a divider and **Manage refiners…**:
+**Refine copied prompt ▸** is a submenu with one leaf per refiner, the default prefixed with **✓**, followed by a divider, a **Custom…** entry, and **Manage refiners…**:
 
 ```
 Refine copied prompt ▸
@@ -113,12 +114,29 @@ Refine copied prompt ▸
      Documentation
      PRD/ERD
    ──────────────
+   Custom…
    Manage refiners…
 ```
 
 Clicking a leaf reads the clipboard, refines it with that refiner, and writes the result back to the clipboard — paste with `⌘V`. A themed toast (top-right) tracks the call: *Refining…* while it runs, then *Refined — paste with ⌘V* with an inline **＋ Save to Archive** button. Guards: empty clipboard → fault toast, no call; a refine already running → "Transmission in progress" notification, no second call; missing credentials → the provider credential prompt.
 
+**Custom…** is a one-off escape hatch (see [Custom refine](#custom-refine)).
+
 **Manage refiners…** opens the Console straight to the Refiners view.
+
+---
+
+## Custom refine
+
+**Refine copied prompt ▸ Custom…** lets you refine with a throwaway instruction without creating a saved refiner first. It pops a native text dialog; what you type becomes the system prompt for a single refine of the clipboard. From there it's an ordinary refine — same toast (*Refining · Custom…* → *Refined — paste with ⌘V*), same inline Save, same busy/empty/credential guards.
+
+It differs from a saved refiner in three ways:
+
+- **Verbatim.** Your text is sent as the system prompt *exactly as typed* — no "Reply with ONLY the refined prompt" guard is appended. If you want paste-ready output, say so in your instruction.
+- **One-shot.** The box is always blank; nothing is remembered between uses.
+- **Ephemeral.** Nothing is written to `refiners.json` — there's no save-as-refiner step. To make an instruction reusable, create a refiner the normal way.
+
+Under the hood it reuses the same `_run(refiner=…)` path as a menu leaf, handing it a synthetic `{"role": "Custom", "body": <your text>}` — which is why the HUD label reads *Custom* and the body flows straight through as the system message. It is **not** exposed as a hotkey target or trigger file (those intentionally use the default refiner).
 
 ---
 
@@ -184,6 +202,7 @@ Source map in `prompt_refiner.py`:
 | Load / save / normalize | `load_refiners`, `save_refiners`, `_normalize_refiners` |
 | Active-set state + persistence | `self._refiners`, `_default_refiner`, `_persist_refiners` |
 | The refine call | `refine(text, refiner=…)`, `_run(refiner=…)` |
+| Custom refine (one-off) | `refine_custom` (synthetic `{"role": "Custom", "body": …}` → `_run`) |
 | Menu submenu | `_rebuild_refine_menu`, `_make_refine_callback` |
 | Console payload | `_library_payload` (adds `refiners`) |
 | Bridge handlers | `refiner_save`, `refiner_delete`, `refiner_set_default` in `_handle_console_message` |

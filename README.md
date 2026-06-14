@@ -28,7 +28,7 @@ A small glyph (e.g. **❖**) appears in your menu bar. On first launch, BarPromp
 
 The completion toast carries an inline **＋ Save to Archive** button. Click it to file the refine in your **Prompt Archive** with an auto-generated title and category — no dialog. Ignore it and the toast auto-dismisses.
 
-A **refiner** is a named system prompt that controls *how* your text is rewritten — "make it concise," "turn it into documentation," "draft a PRD," etc. BarPrompter ships with **General Refiner** (the default), **Documentation**, and **PRD/ERD**, and you can add your own. See [`docs/refiners.md`](docs/refiners.md).
+A **refiner** is a named system prompt that controls *how* your text is rewritten — "make it concise," "turn it into documentation," "draft a PRD," etc. BarPrompter ships with **General Refiner** (the default), **Documentation**, and **PRD/ERD**, and you can add your own. For a throwaway instruction, **Refine copied prompt ▸ Custom…** takes a one-off prompt (used verbatim, never saved). See [`docs/refiners.md`](docs/refiners.md).
 
 ---
 

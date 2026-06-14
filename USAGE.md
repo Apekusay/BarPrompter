@@ -79,6 +79,8 @@ A "refine" is a single round-trip to your selected model: your copied text is th
 
 Manage them from the same submenu's **Manage refiners…** entry (or the **⌬ REFINERS** button in the Console sidebar): add your own, clone or edit bodies, or change which one is the default. The default is what the refine **hotkey**, the `refine` **trigger file**, and the Console **REFINE** / **IMPROVE** buttons use.
 
+For a throwaway instruction you don't want to save, use **Refine copied prompt ▸ Custom…**: type the instruction in the dialog and it's used **verbatim** as the system prompt for that one refine. It's one-shot (always blank) and never persisted — for anything reusable, make a refiner.
+
 For the full reference — data model, seed set, invariants — see [docs/refiners.md](docs/refiners.md).
 
 > To iterate, refine again on the result that's already on your clipboard: open the submenu and pick a refiner a second time. Each pass tightens the prompt — simple asks usually peak at pass 2, complex briefs often improve through 3–4.
