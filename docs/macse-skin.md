@@ -102,7 +102,7 @@ points** in `console_window.py`. Below is every field MacSE defines or touches.
 | `THEME_ORDER` entry | `list[str]` in `themes.py` | Yes | Controls menu order and boot fallback. | `"macse"` appended last |
 | Skin `<select>` `<option>` | HTML in `console_window.py` | Yes | The in-Console dropdown choice. | `<option value="macse">MacSE</option>` |
 | `applyTheme` `known` array | JS array in `console_window.py` | Yes | Whitelist; unknown names fall back to `lcars`. | `"macse"` added |
-| `DEFAULT_THEME` | `str` | No | Boot default if settings absent. | unchanged (`"lcars"`) |
+| `DEFAULT_THEME` | `str` | No | Boot default if settings absent, and the fallback target for `t()`. | `"macse"` (MacSE is the default theme) |
 
 > **Important:** all three of `THEME_ORDER`, the `<option>`, and the `known`
 > array must list `"macse"` or the skin will be partially wired (e.g., reachable
@@ -177,7 +177,7 @@ scoped to `body.theme-macse`.** Key declarations:
    {
      "theme": "macse",
      "provider": "bedrock",
-     "model": "anthropic.claude-sonnet-4-5-20250929-v1:0"
+     "model": "claude-sonnet-4-5-20250929"
    }
    ```
 
@@ -206,7 +206,7 @@ scoped to `body.theme-macse`.** Key declarations:
 |---|---|---|
 | Skin not in the dropdown, but is in the menu (or vice-versa) | Missing one of the three registration points | Confirm `"macse"` is in `THEME_ORDER` (`themes.py`), the `<option>` (`console_window.py`), **and** the `applyTheme` `known` array. |
 | Picking MacSE shows LCARS instead | `"macse"` absent from the `known` array → coerced to `lcars` | Add `"macse"` to `const known = [...]` in `console_window.py`. |
-| Strings show Star-Trek phrasing ("Engage", "STARDATE") | Those keys are missing/empty in `THEMES["macse"]`, so `t()` fell back to LCARS | Add the missing keys. Note `date_label` is read **raw**, not via `t()`. |
+| A string renders empty / blank where you expected text | That key is missing or empty in `THEMES["macse"]`. Since MacSE *is* `DEFAULT_THEME`, `t()` has no other skin to borrow from and resolves to the empty default. | Add the missing key to `THEMES["macse"]`. Note `date_label` is read **raw**, not via `t()`. |
 | Text renders in Helvetica/Geneva, not Chicago | Chicago web font (cdnfonts) failed to load — offline, or the CDN is unreachable | Expected graceful fallback (`--chicago` stack degrades to Geneva → Helvetica Neue). Restore network and reload to get true Chicago; the skin remains 1-bit and legible regardless. |
 | Edits to `themes.py` / `console_window.py` have no effect | The launchd process is still running old source | **Kill-and-restart is mandatory.** Run the `launchctl unload … load` sequence in §6 step 2. |
 | App fails to start after an edit; menu glyph missing | Python import/attribute error (e.g. a CSS string syntax slip, unterminated raw string) | Read `/tmp/barprompter.err.log` verbatim — it names the failing line. Fix, then restart. A non-empty err log after restart means the change failed. |

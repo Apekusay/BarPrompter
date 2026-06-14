@@ -23,7 +23,7 @@ Full reference for every feature. For a 30-second overview, see [README.md](READ
 ## Installation
 
 ```bash
-pip install rumps pyperclip anthropic openai keyring pyobjc-framework-WebKit
+pip install rumps pyperclip anthropic openai keyring pyobjc-framework-WebKit truststore
 ```
 
 | Package | Purpose |
@@ -34,8 +34,9 @@ pip install rumps pyperclip anthropic openai keyring pyobjc-framework-WebKit
 | `openai` | DeepSeek + generic OpenAI-compatible providers |
 | `keyring` | macOS Keychain access for credentials |
 | `pyobjc-framework-WebKit` | Console window (HTML/CSS UI) |
+| `truststore` | Use the macOS system trust store for TLS — needed for Bedrock proxies that present an internal CA chain |
 
-`openai` is only loaded if you actually pick an OpenAI-compatible provider, so it's safe to skip if you only ever use Anthropic.
+`openai` is only loaded if you actually pick an OpenAI-compatible provider, so it's safe to skip if you only ever use Anthropic. `truststore` is loaded at startup if present and silently skipped if not — install it only if your Bedrock proxy uses an internal CA.
 
 Run with:
 ```bash
@@ -49,7 +50,7 @@ A small glyph appears in your menu bar (top right). Glyph shape depends on your 
 
 ## First launch
 
-The app starts with no credentials. Everything is silent until you trigger a feature that needs the model — at that point you'll get a sequence of dialogs asking for your active provider's credentials. Hitting Cancel on any of them aborts.
+The app starts with no credentials. On first launch it immediately prompts for the active provider's credentials (a sequence of dialogs, one per credential field). Hitting Cancel on any of them aborts — the app then stays idle, and the credential prompt fires again the next time you trigger a feature that needs the model.
 
 Credentials are stored in the macOS Keychain under service `BarPrompter`, namespaced per provider (e.g. `bedrock.base_url`, `anthropic.api_key`). You can audit or delete them via Keychain Access.app.
 
@@ -102,7 +103,7 @@ For users behind an internal Anthropic-on-Bedrock proxy. Requires:
 - **Base URL** (e.g. `https://bedrock-proxy.internal.example.com`)
 - **Bearer token**
 
-Models: Sonnet, Opus, Haiku 4.5 with the full `anthropic.claude-…` model IDs.
+Models: Sonnet 4.5, Opus 4.8, Haiku 4.5 — `claude-sonnet-4-5-20250929`, `claude-opus-4-8`, `claude-haiku-4-5-20251001` (plain alias IDs the proxy resolves; no `anthropic.` prefix or `-v1:0` suffix).
 
 ### Anthropic API (direct)
 
@@ -203,15 +204,16 @@ The model gets a list of your existing categories every time it's asked to sugge
 
 ## Themes
 
-**Visual skin** menu. Five themes:
+**Visual skin** menu. Six themes:
 
 | Theme | Vibe | Glyph (idle) |
 |---|---|---|
+| **MacSE** | 1-bit B&W Classic Mac Finder (default) | ❖ |
 | **LCARS** | Star Trek: TNG bridge ops | ◣ |
-| **NES** | 8-bit pixel / CRT | ▣ |
-| **BBS** | Green phosphor terminal | ▌ |
-| **Dark** | Modern minimal dark | ◆ |
-| **Light** | Modern minimal light | ◇ |
+| **NES** | 8-bit pixel / CRT | ★ |
+| **BBS** | Green phosphor terminal | ▓ |
+| **Dark** | Modern minimal dark | ● |
+| **Light** | Modern minimal light | ○ |
 
 Switching themes updates: menu bar glyphs (idle/busy/done), every menu label that has a thematic equivalent, dialog titles and button labels, and the Console window CSS.
 
@@ -225,11 +227,11 @@ BarPrompter has two hotkey paths: a built-in **Hotkey Manager** (recommended) an
 
 ### Hotkey Manager (in-app)
 
-**Menu bar → Hotkey Manager…** opens the manager inside the Console. It has three tabs:
+**Menu bar → Hotkeys → Hotkey Manager…** opens the manager inside the Console. It has three tabs:
 
 | Tab | Targets |
 |---|---|
-| **MENU** | Refine, Quick Save: Prompt, Quick Save: Clip, Open Clipboard As: Prompt, Open Clipboard As: Clip, Open Console, Create new prompt, Manage categories, Re-sync archive |
+| **MENU** | Refine, Quick Save: Prompt, Quick Save: Clip, Open Console, Create new prompt, Open Clipboard As: Prompt, Open Clipboard As: Clip, Manage categories, Manage clips, Re-sync archive |
 | **PROMPTS** | Every saved prompt — pressing the combo copies the body to the clipboard |
 | **CLIPS** | Every saved clip — pressing the combo copies the body to the clipboard |
 
@@ -241,7 +243,7 @@ To bind a combo:
 
 To remove a binding, select the target and press **UNBIND**. **UNBIND ALL** clears every binding at once.
 
-The **HOTKEYS: ON / OFF** button at the top of the manager (also surfaced as **Hotkeys: ON / Hotkeys: OFF** in the menu bar) suspends every binding without losing the config — handy in meetings or while playing games where your combos conflict.
+The **HOTKEYS: ON / OFF** button at the top of the manager (also surfaced as **Menu bar → Hotkeys → Hotkeys: ON / Hotkeys: OFF**) suspends every binding without losing the config — handy in meetings or while playing games where your combos conflict.
 
 Bindings persist at `~/Library/Application Support/BarPrompter/hotkeys.json`. Annotated combos appear next to their menu items so you don't have to memorize them.
 

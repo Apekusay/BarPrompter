@@ -19,7 +19,7 @@ BarPrompter can talk to four different LLM backends. This doc covers what each p
 
 | Key | Name | Wire format | Models shipped in menu |
 |---|---|---|---|
-| `bedrock` | Bedrock Proxy (Anthropic) | Anthropic Bedrock | `claude-sonnet-4-5`, `claude-opus-4-5`, `claude-haiku-4-5` (full Bedrock IDs) |
+| `bedrock` | Bedrock Proxy (Anthropic) | Anthropic Bedrock | `claude-sonnet-4-5-20250929`, `claude-opus-4-8`, `claude-haiku-4-5-20251001` |
 | `anthropic` | Anthropic API (direct) | Anthropic | `claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-4-5` |
 | `deepseek` | DeepSeek (original) | OpenAI-compatible | `deepseek-chat`, `deepseek-reasoner` |
 | `openai_generic` | Generic OpenAI-compatible | OpenAI-compatible | `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini` |
@@ -37,7 +37,9 @@ The active provider drives **every** model call: refining, auto-titling, and aut
 
 Click any model to switch to it. If credentials for that provider aren't on file yet, you'll be walked through the field prompts. The choice persists in `settings.json` and is restored on next launch.
 
-The currently-cached client is invalidated when you switch providers, so the next refine builds a fresh client. Model-only switches (within the same provider) are free — no client rebuild needed.
+The active client is invalidated when you switch providers, so the next refine builds a fresh one. Model-only switches (within the same provider) are free — no client rebuild needed.
+
+Built clients are also cached per provider for the lifetime of the session (so a one-off Quick Q&A can target a different provider without disturbing the active one). Switching *back* to a provider you've already used this session reuses its cached client rather than rebuilding it; the cache for a provider is only discarded when you **Reset** that provider's credentials.
 
 ---
 
@@ -96,7 +98,7 @@ The contract returned to callers is **always a single string** — the assistant
 
 | Kind | Built object |
 |---|---|
-| `anthropic_bedrock` | `anthropic.AnthropicBedrock(base_url=..., default_headers={"Authorization": "Bearer ..."}, aws_*="skip", aws_region="us-east-1")` |
+| `anthropic_bedrock` | `anthropic.AnthropicBedrock(base_url=..., api_key=<bearer token>, aws_region="us-east-1")` — passing `api_key` makes the SDK send `Authorization: Bearer …` and skip AWS SigV4 |
 | `anthropic` | `anthropic.Anthropic(api_key=...)` |
 | `openai` | `openai.OpenAI(api_key=..., base_url=...)` (base URL from creds, falling back to the provider's hardcoded one) |
 
@@ -117,15 +119,15 @@ Designed for users behind a corporate Bedrock proxy that fronts Anthropic models
 **Fields prompted on first use:**
 
 1. **Bedrock proxy base URL** — e.g. `https://bedrock-proxy.internal.example.com`. No trailing slash, but the SDK is forgiving either way.
-2. **Bearer token** — opaque string. Sent in the `Authorization: Bearer <token>` header on every request.
+2. **Bearer token** — opaque string. Passed to the SDK as `api_key`, which makes it send the `Authorization: Bearer <token>` header on every request and skip AWS SigV4 signing (which would pull in `botocore` — not a dependency).
 
-The AWS credential fields are stubbed (`aws_access_key="skip"`, `aws_secret_key="skip"`, `aws_region="us-east-1"`) because the proxy handles auth — the SDK requires them, but they're never used over the wire.
+Only `aws_region="us-east-1"` is set on the client; no AWS access/secret keys are passed, because the bearer-token proxy handles auth.
 
-**Models** are full Bedrock model IDs:
+**Models** are the plain alias IDs the proxy resolves (no `anthropic.` prefix, no `-v1:0` suffix):
 
-- `anthropic.claude-sonnet-4-5-20250929-v1:0` (default)
-- `anthropic.claude-opus-4-5-20250929-v1:0`
-- `anthropic.claude-haiku-4-5-20251001-v1:0`
+- `claude-sonnet-4-5-20250929` (default)
+- `claude-opus-4-8`
+- `claude-haiku-4-5-20251001`
 
 If your proxy supports a model not in this list, edit `PROVIDERS["bedrock"]["models"]` in `providers.py`.
 

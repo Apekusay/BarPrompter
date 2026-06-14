@@ -122,6 +122,16 @@ The form has four buttons in the foot row:
 
 Equivalent to opening the library and clicking the "+ NEW PROMPT" pill, but skips a click.
 
+### Ask a quick question…
+
+Opens the Console straight to the **Quick Q&A** view — a one-shot "ask the model a question and read the answer in-app" surface, separate from the refine/archive flow. Type a question, pick a provider/model from the view's own `<select>`, and the answer renders inline.
+
+- Uses the `QUICK_QUESTION_PROMPT` system prompt ("a helpful, concise assistant… answer directly, no preamble"), **not** a refiner — the result is an answer, not a rewritten prompt, and is **not** copied to the clipboard or saved anywhere.
+- The view's model picker can target **any** provider/model for this single question **without** changing your global **AI Model** selection; a separate client is built/cached per provider for these one-offs.
+- If a refine or other call is already in flight, the question is rejected with a "Busy" message rather than queued.
+
+Reachable both from this menu item and the **❓ QUICK Q&A** button in the Console sidebar. Implementation: `ask_quick_question` → `show(open_quick_question=True)`; the `quick_question` bridge action runs `call_chat` on a worker thread and pushes the answer back via `push_quick_answer`.
+
 ### Manage categories…
 
 Opens the Console straight to its **Manage Categories** view, where categories are edited with real UI rather than a text-command dialog:
@@ -136,18 +146,22 @@ The same view is reachable from the Console sidebar's **⚙ MANAGE CATEGORIES** 
 
 ### Edit archive (TextEdit)…
 
+> **Location:** lives under the **Advanced ▸** submenu in the SYSTEM section (alongside **Re-sync archive** and **Reset access codes…**), not as a top-level item.
+
 Opens `favorites.json` in TextEdit. Edit by hand, save the file, then run **Re-sync archive** to load the changes.
 
 If the file doesn't exist yet, it's written first so TextEdit has something to open. See [library.md § Manual JSON editing](library.md#manual-json-editing) for the schema and rules of thumb.
 
 ### Re-sync archive
 
+> **Location:** lives under the **Advanced ▸** submenu in the SYSTEM section, not as a top-level item.
+
 Re-reads `favorites.json` and refreshes:
 
 - The **Prompts** submenu
 - Any open Console window
 
-No app restart needed. If the file is malformed, the corrupt copy is quarantined to `favorites.corrupt.json` and a fresh empty archive is initialized — see [library.md § Corruption recovery](library.md#corruption-recovery).
+No app restart needed. If the file **fails to parse**, the corrupt copy is quarantined to `favorites.corrupt.json` and an empty archive is loaded — but note a valid-JSON file with the wrong top-level key (`items` instead of `favorites`) reads as empty *without* quarantine. See [library.md § Corruption recovery](library.md#corruption-recovery).
 
 ---
 
@@ -189,15 +203,22 @@ If you click a model belonging to a provider you've never authenticated, **the c
 
 See [providers.md](providers.md) for the credential model and what each provider needs.
 
-### Hotkey Manager…
+### Hotkeys ▸  *(submenu)*
+
+The SYSTEM section groups the two hotkey controls under a **Hotkeys ▸** submenu:
+
+- **Hotkey Manager…** (below)
+- **Hotkeys: ON / Hotkeys: OFF** (below)
+
+#### Hotkey Manager…
 
 Opens the Console window on the in-app **Hotkey Manager** panel — assign global key combos to menu commands, prompts, or clips. Press-to-record capture; collision detection against existing bindings and common macOS shortcuts. Bindings persist in `hotkeys.json` and are registered with the OS via Carbon `RegisterEventHotKey` (no Accessibility permission needed).
 
 See [USAGE.md → Hotkeys](../USAGE.md#hotkeys) for the full walk-through.
 
-### Hotkeys: ON / Hotkeys: OFF
+#### Hotkeys: ON / Hotkeys: OFF
 
-Toggle that suspends every registered hotkey without losing the config. The label flips to reflect the current state. Persists across launches.
+Toggle that suspends every registered hotkey without losing the config. The label flips to reflect the current state. Persists across launches. (Second entry in the **Hotkeys ▸** submenu.)
 
 ### Trigger-file fallback
 
@@ -213,7 +234,15 @@ For users wiring up Raycast / Karabiner / Hammerspoon / Alfred, BarPrompter also
 
 Test from terminal: `touch ~/Library/Application\ Support/BarPrompter/triggers/open-console`.
 
-### Reset access codes…
+### Advanced ▸  *(submenu)*
+
+The SYSTEM section also groups three power-user items under an **Advanced ▸** submenu:
+
+- **Edit archive (TextEdit)…** (described in the ARCHIVE section above)
+- **Re-sync archive** (described in the ARCHIVE section above)
+- **Reset access codes…** (below)
+
+#### Reset access codes…
 
 Re-runs the credential prompt for the **currently active provider only**. Equivalent to **AI Model → \<active provider\> → Reset … credentials…** but one click closer.
 
@@ -248,6 +277,7 @@ For anyone reading the source, here's where each menu item's logic lives in `pro
 | Clips ▸ Manage clips… | `manage_clips` | Opens Library with `open_clips=True` |
 | Open Console | `open_console` → `ConsoleWindow.show` | Reuses existing window |
 | Create new prompt… | `create_prompt` | Opens the Console with `auto_create=True` |
+| Ask a quick question… | `ask_quick_question` → `show(open_quick_question=True)` | Quick Q&A view; `quick_question` bridge → `call_chat` on a worker, `push_quick_answer` back. Per-question provider/model override |
 | Manage categories… | `manage_categories` | Opens Console with `open_categories=True`; add/rename/delete via `new_category` / `rename_category` / `delete_category` bridge actions |
 | Edit archive (TextEdit)… | `manage_favorites` | Shells `open -e` |
 | Re-sync archive | `reload_favorites` | Re-reads file, rebuilds menus |

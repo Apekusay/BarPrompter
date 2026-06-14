@@ -13,7 +13,7 @@ pip install rumps pyperclip anthropic openai keyring pyobjc-framework-WebKit
 python3 prompt_refiner.py
 ```
 
-A small glyph (e.g. **◣**) appears in your menu bar. On first refine, you'll be asked which provider/model to authenticate against.
+A small glyph (e.g. **❖**) appears in your menu bar. On first launch, BarPrompter immediately prompts for the active provider's credentials; Cancel dismisses the prompt and the app stays idle until you trigger a refine and retry.
 
 > macOS may ask for **Notifications** permission on first launch — allow it so error toasts can reach you.
 
@@ -38,7 +38,7 @@ BarPrompter supports four provider backends. Pick one from the **AI Model** subm
 
 | Provider | Models | Credentials needed |
 |---|---|---|
-| **Bedrock Proxy (Anthropic)** | Claude Sonnet/Opus/Haiku 4.5 | Proxy base URL + bearer token |
+| **Bedrock Proxy (Anthropic)** | Claude Sonnet 4.5, Opus 4.8, Haiku 4.5 | Proxy base URL + bearer token |
 | **Anthropic API (direct)** | Claude Opus/Sonnet/Haiku 4.5 | `sk-ant-…` API key |
 | **DeepSeek** | `deepseek-chat`, `deepseek-reasoner` | DeepSeek API key |
 | **Generic OpenAI-compatible** | gpt-4o / gpt-4.1 (and any compatible endpoint) | Base URL + API key |
@@ -82,10 +82,10 @@ Themes change every label, glyph, divider, and dialog button — not just the co
 
 BarPrompter has a built-in **Hotkey Manager**: assign global key combos to any menu command, any saved prompt, or any clip. Press the combo from any app and BarPrompter fires — refine your clipboard, paste a prompt, open the library, anything you can do from the menu.
 
-- **Menu bar → Hotkey Manager…** — pick a target, press your combo, save.
+- **Menu bar → Hotkeys → Hotkey Manager…** — pick a target, press your combo, save.
 - **Press-to-record capture** — no typing "cmd+shift+R", just press the keys.
 - **Collision detection** — warns if the combo already binds another action or is a common system shortcut.
-- **Menu bar → Hotkeys: ON / OFF** — single toggle to suspend everything (e.g. during a meeting where the combos conflict).
+- **Menu bar → Hotkeys → Hotkeys: ON / OFF** — single toggle to suspend everything (e.g. during a meeting where the combos conflict).
 
 Bindings persist in `~/Library/Application Support/BarPrompter/hotkeys.json`.
 
