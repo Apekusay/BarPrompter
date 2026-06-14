@@ -65,9 +65,10 @@ You can also create prompts from scratch (**Create new prompt…**) and manage c
 
 ## Visual themes
 
-Six themes ship in the box, all switchable from the **Visual skin** menu:
+Seven themes ship in the box, all switchable from the **Visual skin** menu:
 
 - **MacSE** — 1-bit black & white Classic Mac Finder (default)
+- **TANDY** — Tandy DeskMate EGA GUI shell
 - **LCARS** — Star Trek: TNG bridge ops
 - **NES** — 8-bit pixel CRT
 - **BBS** — green-on-black phosphor terminal

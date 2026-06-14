@@ -1,15 +1,17 @@
 """
 Theme registry — controls how every user-facing string and every visual surface
-looks across LCARS, NES, BBS, Dark, and Light themes.
+looks across MacSE, TANDY, LCARS, NES, BBS, Dark, and Light themes.
 
 Three layers:
-  THEMES        — string voicing per theme (notification titles, alerts, glyphs, dividers)
+  THEMES        — string voicing per theme (notification titles, alerts, glyphs,
+                  dividers, and the per-theme `window_title`)
   CSS_THEMES    — CSS overrides per theme for the Console WebView
-  WINDOW_TITLES — NSWindow title per theme
+  HUD_PALETTES  — colors + a macOS-resolvable font for the native refine toast HUD
 
 The Console always loads the same base HTML markup (whose default look is the LCARS
 skin); per-theme CSS swaps colors, fonts, borders, and decorations. The body element
-gets `class="theme-<name>"`.
+gets `class="theme-<name>"`. The `window_title` string is both the NSWindow title and
+the in-Console header (the "PROMPT ARCHIVE" slot).
 """
 
 
@@ -21,7 +23,7 @@ THEMES = {
         "glyph_idle": "◣",
         "glyph_busy": "◐",
         "glyph_ok": "◉",
-        "window_title": "LCARS // Prompt Archive",
+        "window_title": "P-LCARS <<ACCESS GRANTED>>",
         "date_label": "STARDATE",
 
         # Section dividers (menu bar)
@@ -97,7 +99,7 @@ THEMES = {
         "glyph_idle": "★",
         "glyph_busy": "◆",
         "glyph_ok": "✚",
-        "window_title": "★ Prompt World",
+        "window_title": "★Super Promptio World★",
         "date_label": "STAGE DATE",
 
         "div_comm": "═ WORLD 1-1 ═",
@@ -167,7 +169,7 @@ THEMES = {
         "glyph_idle": "▓",
         "glyph_busy": "▒",
         "glyph_ok": "█",
-        "window_title": "BBS :: Prompt Archive",
+        "window_title": "Prompt Lair BBS",
         "date_label": "SYS DATE:",
 
         "div_comm": "══ MAIN MENU ══",
@@ -237,7 +239,7 @@ THEMES = {
         "glyph_idle": "●",
         "glyph_busy": "◐",
         "glyph_ok": "✓",
-        "window_title": "Prompt Library",
+        "window_title": "Barprompter v42",
         "date_label": "",
 
         "div_comm": "── Actions ──",
@@ -307,7 +309,7 @@ THEMES = {
         "glyph_idle": "○",
         "glyph_busy": "◑",
         "glyph_ok": "✓",
-        "window_title": "Prompt Library",
+        "window_title": "Barprompter v42",
         "date_label": "",
 
         "div_comm": "── Actions ──",
@@ -378,7 +380,7 @@ THEMES = {
         "glyph_idle": "❖",
         "glyph_busy": "▥",
         "glyph_ok": "✓",
-        "window_title": "Prompt Archive",
+        "window_title": "The Macintosh™ Prompter",
         "date_label": "Modified",
 
         # Section dividers (menu bar) — classic Mac menu separators
@@ -443,10 +445,82 @@ THEMES = {
         "btn_done": "OK",
         "btn_got_it": "OK",
     },
+
+    "tandy": {
+        "name": "TANDY",
+        # CP437 box / arrow glyphs, in keeping with the EGA text-mode look
+        "glyph_idle": "▒",
+        "glyph_busy": "▓",
+        "glyph_ok": "█",
+        "window_title": "Personal DeskMate",
+        "date_label": "DATE",
+
+        # Section dividers (menu bar) — DeskMate F-key menu labels
+        "div_comm": "── File F2 ──",
+        "div_archive": "── Directory F3 ──",
+        "div_system": "── Desktop F7 ──",
+
+        "quit": "Exit  Esc",
+
+        "notif_complete": "DeskMate — Copy Complete",
+        "notif_archived": "DeskMate — File Saved",
+        "notif_updated": "DeskMate — File Updated",
+        "notif_created": "DeskMate — File Created",
+        "notif_resync": "DeskMate — Directory Rescanned",
+        "notif_creds": "DeskMate — Setup Saved",
+        "notif_fault": "DeskMate — Disk Error",
+        "notif_busy": "DeskMate — Working…",
+        "notif_empty": "DeskMate — Buffer Empty",
+        "notif_ed_open": "DeskMate — Editing File",
+        "notif_cat_added": "DeskMate — Directory Created",
+        "notif_cat_renamed": "DeskMate — Renamed",
+        "notif_cat_deleted": "DeskMate — Deleted",
+        "notif_theme": "DeskMate — View Changed",
+
+        "msg_paste": "Ready — paste with ⌘V",
+        "msg_committed": "saved to directory",
+        "msg_busy": "Update screen Ctrl+U…",
+        "msg_empty_save": "Nothing to save",
+        "msg_empty_refine": "No text in buffer",
+        "msg_copy_first": "Copy something first (⌘C)",
+
+        "dlg_url": "Setup — Server Address",
+        "dlg_token": "Setup — Password",
+        "dlg_url_msg": "Enter your Bedrock proxy base URL (e.g. https://…):",
+        "dlg_token_msg": "Enter your bearer token (kept in the Keychain):",
+        "dlg_authz_title": "No Password on File",
+        "dlg_authz_msg": "Use “Reset access codes…” from the menu to sign in.",
+        "dlg_save_title": "Save to Directory?",
+        "dlg_save_msg": "Add this refined prompt to your directory?",
+        "dlg_categorize_prefix": "Copy to",
+        "dlg_categorize_msg": "Pick a directory, or type a new directory name:",
+        "dlg_new_cat_title": "New Directory",
+        "dlg_new_cat_msg": "Name the new directory:",
+        "dlg_manage_cat_title": "Directory",
+        "dlg_no_cat_title": "No Directories",
+        "dlg_no_cat_msg": "Create one with “New category…” first.",
+        "dlg_help_title": "About DeskMate",
+        "dlg_hotkeys_title": "Keyboard Shortcuts",
+        "dlg_edit_clip_title": "Text Editor — Buffer",
+        "dlg_edit_clip_msg": "Edit the contents below. Saving copies it back to the clipboard.",
+        "msg_clip_saved": "Buffer updated",
+
+        "btn_engage": "OK",
+        "btn_abort": "Cancel",
+        "btn_authorize": "Save",
+        "btn_commit": "Save",
+        "btn_discard": "Don’t Save",
+        "btn_create": "Create",
+        "btn_cancel": "Cancel",
+        "btn_skip_save": "Don’t Save",
+        "btn_apply": "OK",
+        "btn_done": "OK",
+        "btn_got_it": "OK",
+    },
 }
 
 
-THEME_ORDER = ["macse", "lcars", "nes", "bbs", "dark", "light"]
+THEME_ORDER = ["macse", "tandy", "lcars", "nes", "bbs", "dark", "light"]
 DEFAULT_THEME = "macse"
 
 
@@ -470,6 +544,7 @@ HUD_PALETTES = {
     "dark":   {"bg": "#1a1d24", "fg": "#e6e9ef", "accent": "#7aa2ff", "ok": "#7aa2ff", "fault": "#ff6b6b", "font": "Menlo"},
     "light":  {"bg": "#ffffff", "fg": "#1a1d24", "accent": "#4a6cf7", "ok": "#1f9d55", "fault": "#d64545", "font": "Helvetica Neue"},
     "macse":  {"bg": "#ffffff", "fg": "#000000", "accent": "#000000", "ok": "#000000", "fault": "#000000", "font": "Geneva"},
+    "tandy":  {"bg": "#00007B", "fg": "#BDBD00", "accent": "#BDBD00", "ok": "#BDBDBD", "fault": "#7B0000", "font": "Courier New"},
 }
 
 
@@ -1397,4 +1472,323 @@ body.theme-macse .hk-list::-webkit-scrollbar-thumb {
 /* Flash-on-copy: a quick invert instead of LCARS' gold glow */
 @keyframes macse-flash { 0% { background: #000; } 100% { background: var(--paper); } }
 body.theme-macse .panel.flash { animation: macse-flash 0.35s steps(2) 1; }
+"""
+
+# TANDY — Tandy 1000 DeskMate 3.x (the EGA-era GUI shell, ~1989–1990). The whole
+# look is six reprogrammed-DAC colors and one bitmap font: a teal desktop, navy
+# panels/title-bars/buttons, light-gray dialog interiors, maroon list/body text
+# that doubles as the inverse-video selection bar, and mustard-yellow for every
+# border, title-bar label, and button caption. There is no pure white — the
+# brightest value tops out at #BDBDBD. Everything is flat single-line boxes
+# (no bevels, no rounding); VT323 stands in for the IBM/EGA ROM bitmap font.
+# Colors pixel-sampled from DeskMate 3.05 screenshots.
+CSS_THEMES["tandy"] = r"""
+@import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+body.theme-tandy {
+  --teal:   #007B7B;   /* desktop background            */
+  --navy:   #00007B;   /* title bars, panels, buttons   */
+  --gray:   #BDBDBD;   /* dialog/list interiors, light text */
+  --maroon: #7B0000;   /* body/list text + selection bar */
+  --yellow: #BDBD00;   /* borders, title text, captions  */
+  --blue2:  #0000BD;   /* brighter blue edge/accent      */
+  --font: 'VT323', 'Courier New', monospace;
+  background: var(--teal) !important;
+  color: var(--maroon) !important;
+  -webkit-font-smoothing: none;
+}
+body.theme-tandy * {
+  font-family: 'VT323', 'Courier New', monospace !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  border-radius: 0 !important;
+  text-shadow: none !important;
+}
+
+/* Hide the LCARS elbows / segment bars, like the other non-LCARS skins. */
+body.theme-tandy .top-bar, body.theme-tandy .bottom-bar { display: none; }
+body.theme-tandy .frame { padding: 10px; background: transparent; }
+body.theme-tandy .body { margin-top: 0; gap: 10px; }
+
+/* ── SIDEBAR: a navy DeskMate "menu" panel with a yellow box border ───────── */
+body.theme-tandy .sidebar {
+  width: 200px;
+  background: var(--navy);
+  border: 2px solid var(--yellow);
+  padding: 8px;
+  gap: 6px;
+}
+body.theme-tandy .block,
+body.theme-tandy .stat,
+body.theme-tandy .bottom-spacer {
+  background: var(--navy);
+  color: var(--yellow);
+  border: 1px solid var(--yellow);
+  font-size: 1.05rem;
+  font-weight: 400;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 4px 8px;
+  min-height: auto;
+}
+body.theme-tandy .block { gap: 8px; }
+body.theme-tandy .bottom-spacer:hover,
+body.theme-tandy .block.b3:hover { background: var(--maroon); color: var(--gray); border-color: var(--maroon); }
+body.theme-tandy .stat--split { gap: 0; padding: 0; }
+body.theme-tandy .stat--split .stat-col {
+  border-right: 1px solid var(--yellow);
+  padding: 5px 2px;
+  font-size: 0.95rem;
+}
+body.theme-tandy .stat--split .stat-col:last-child { border-right: none; }
+body.theme-tandy .stat-num { color: var(--gray); font-size: 1.7rem; font-weight: 400; }
+
+body.theme-tandy #theme-select {
+  background: var(--gray);
+  color: var(--navy);
+  border: 1px solid var(--yellow);
+  font-size: 0.95rem;
+  padding: 2px 4px;
+}
+body.theme-tandy #theme-select:hover { background: var(--yellow); color: var(--navy); }
+
+/* Directory rows */
+body.theme-tandy .cat-chip {
+  background: var(--navy);
+  color: var(--yellow);
+  border: 1px solid var(--yellow);
+  font-size: 1.05rem;
+  font-weight: 400;
+  text-align: left;
+  padding: 3px 8px;
+}
+body.theme-tandy .cat-chip:hover { background: var(--maroon); color: var(--gray); border-color: var(--maroon); }
+body.theme-tandy .cat-chip.active { background: var(--maroon); color: var(--gray); border-color: var(--maroon); }
+body.theme-tandy .cat-chip-count {
+  background: var(--gray); color: var(--navy);
+  border: 1px solid var(--yellow);
+  font-size: 0.9rem;
+}
+body.theme-tandy .cat-chip:hover .cat-chip-count,
+body.theme-tandy .cat-chip.active .cat-chip-count { background: var(--yellow); color: var(--navy); border-color: var(--gray); }
+body.theme-tandy .cat-list::-webkit-scrollbar-thumb { background: var(--yellow); border: 1px solid var(--navy); }
+
+body.theme-tandy .cat-btn,
+body.theme-tandy .cat-btn--alt,
+body.theme-tandy .cat-btn--hotkey,
+body.theme-tandy .cat-btn--refiners,
+body.theme-tandy .cat-btn--clips {
+  background: var(--navy); color: var(--yellow);
+  border: 1px solid var(--yellow);
+  font-size: 1rem; font-weight: 400;
+  text-align: left;
+}
+body.theme-tandy .cat-btn:hover,
+body.theme-tandy .cat-btn--active { background: var(--maroon); color: var(--gray); border-color: var(--maroon); }
+body.theme-tandy .cat-btn--active .cat-chip-count { background: var(--yellow); color: var(--navy); }
+
+/* ── HEADER: a top menu-bar strip, navy with yellow labels ───────────────── */
+body.theme-tandy .header-row {
+  border-bottom: 2px solid var(--yellow);
+  background: var(--navy);
+  padding: 6px 10px;
+}
+body.theme-tandy .title { color: var(--yellow); font-size: 1.7rem; font-weight: 400; }
+body.theme-tandy .subtitle { color: var(--gray); font-size: 1.05rem; }
+
+/* ── SEARCH FIELD: a light-gray dialog input ─────────────────────────────── */
+body.theme-tandy .search-row input {
+  background: var(--gray);
+  color: var(--maroon);
+  border: 1px solid var(--yellow);
+  font-size: 1.15rem;
+  padding: 4px 10px;
+}
+body.theme-tandy .search-row input:focus { border-color: var(--blue2); box-shadow: inset 0 0 0 1px var(--blue2); }
+body.theme-tandy .search-row input::placeholder { color: #5b5b5b; }
+
+/* ── PROMPT CARDS: gray document windows with navy title bars ────────────── */
+body.theme-tandy .panel {
+  border: 2px solid var(--yellow);
+  background: var(--gray);
+}
+body.theme-tandy .panel.active,
+body.theme-tandy .panel.editing { border-color: var(--blue2); }
+body.theme-tandy .panel-head {
+  background: var(--navy);
+  color: var(--yellow);
+  border-bottom: 1px solid var(--yellow);
+  font-size: 1.15rem;
+  padding: 4px 10px;
+}
+/* meta widgets sit on the navy title bar as yellow-bordered tiles */
+body.theme-tandy .panel-idx,
+body.theme-tandy .panel-cat,
+body.theme-tandy .panel-stardate {
+  background: var(--navy); color: var(--yellow);
+  border: 1px solid var(--yellow);
+  font-weight: 400;
+  font-size: 0.9rem;
+  padding: 0 7px;
+}
+body.theme-tandy .panel-title {
+  background: transparent; color: var(--yellow);
+  font-size: 1.15rem;
+  padding: 0 6px;
+  flex: 0 1 auto;
+}
+body.theme-tandy .expand-chevron {
+  background: var(--navy); color: var(--yellow); border: 1px solid var(--yellow);
+  width: 18px; height: 18px; line-height: 16px; text-align: center;
+}
+body.theme-tandy .panel-body {
+  background: var(--gray);
+  color: var(--maroon);
+  border-top: 1px solid var(--yellow);
+  font-size: 1.05rem;
+}
+body.theme-tandy .panel-foot {
+  background: var(--gray);
+  border-top: 1px solid var(--yellow);
+}
+
+/* ── BUTTONS: flat navy boxes, yellow border + yellow caption ────────────── */
+body.theme-tandy .pill,
+body.theme-tandy .copy-mini,
+body.theme-tandy .hk-tab {
+  background: var(--navy) !important;
+  color: var(--yellow) !important;
+  border: 1px solid var(--yellow) !important;
+  font-weight: 400 !important;
+  font-size: 1rem !important;
+}
+body.theme-tandy .pill:hover,
+body.theme-tandy .copy-mini:hover,
+body.theme-tandy .hk-tab:hover,
+body.theme-tandy .hk-tab.hk-tab--active,
+body.theme-tandy .copy-mini.flash {
+  background: var(--maroon) !important;
+  color: var(--gray) !important;
+  border-color: var(--maroon) !important;
+  transform: none !important;
+}
+body.theme-tandy .pill--violet { background: var(--maroon) !important; color: var(--gray) !important; border-color: var(--yellow) !important; }
+body.theme-tandy .pill--blue { background: var(--blue2) !important; color: var(--yellow) !important; border-color: var(--yellow) !important; }
+body.theme-tandy .pill--alert { background: var(--maroon) !important; color: var(--yellow) !important; border-color: var(--yellow) !important; }
+body.theme-tandy .pill--gold { background: var(--yellow) !important; color: var(--navy) !important; border-color: var(--navy) !important; }
+body.theme-tandy .pill--gold:hover { background: var(--maroon) !important; color: var(--gray) !important; border-color: var(--maroon) !important; }
+/* the primary action in each footer gets a doubled yellow ring */
+body.theme-tandy .creator-foot .pill:first-child,
+body.theme-tandy .panel-edit-foot .pill:first-child,
+body.theme-tandy .modal-foot .pill {
+  box-shadow: 0 0 0 1px var(--navy), 0 0 0 2px var(--yellow);
+}
+
+/* ── INLINE EDITORS / CREATOR / MANAGERS ─────────────────────────────────── */
+body.theme-tandy .creator { border: 2px solid var(--yellow); background: var(--gray); }
+body.theme-tandy .creator-head {
+  background: var(--navy); color: var(--yellow);
+  border-bottom: 1px solid var(--yellow);
+  font-size: 1.15rem; padding: 4px 10px;
+}
+body.theme-tandy .creator-sd {
+  background: var(--navy); color: var(--yellow); border: 1px solid var(--yellow);
+  font-size: 0.9rem;
+}
+body.theme-tandy .creator-body label,
+body.theme-tandy .panel-edit label {
+  color: var(--maroon); font-weight: 400; font-size: 1rem;
+}
+body.theme-tandy .creator-body input,
+body.theme-tandy .creator-body textarea,
+body.theme-tandy .panel-edit input,
+body.theme-tandy .panel-edit textarea,
+body.theme-tandy .cat-add-row input,
+body.theme-tandy .cat-row-edit,
+body.theme-tandy .hk-list-pane input,
+body.theme-tandy .qa-model {
+  background: #fff; color: var(--maroon);
+  border: 1px solid var(--yellow);
+  font-size: 1.05rem;
+}
+body.theme-tandy .creator-body input:focus,
+body.theme-tandy .creator-body textarea:focus,
+body.theme-tandy .panel-edit input:focus,
+body.theme-tandy .panel-edit textarea:focus { border-color: var(--blue2); }
+body.theme-tandy .panel-edit { background: var(--gray); border-top: 1px solid var(--yellow); }
+body.theme-tandy .refiners-bar { background: var(--gray); }
+
+/* directory manager rows */
+body.theme-tandy .cat-row { background: var(--gray); border: 1px solid var(--yellow); }
+body.theme-tandy .cat-row.editing,
+body.theme-tandy .cat-row.confirming { border-color: var(--blue2); }
+body.theme-tandy .cat-row-name { color: var(--maroon); }
+body.theme-tandy .cat-row-count { background: var(--navy); color: var(--yellow); border: 1px solid var(--yellow); }
+body.theme-tandy .cat-row-confirm { color: var(--maroon); }
+body.theme-tandy .cat-add-row { border-top: 1px solid var(--yellow); }
+
+/* ── HOTKEY MANAGER ──────────────────────────────────────────────────────── */
+body.theme-tandy .hk-edit-pane { background: var(--gray); border: 1px solid var(--yellow); }
+body.theme-tandy .hk-row { background: var(--gray); border: 1px solid var(--yellow); color: var(--maroon); }
+body.theme-tandy .hk-row:hover,
+body.theme-tandy .hk-row--selected { background: var(--maroon); color: var(--gray); border-color: var(--maroon); }
+body.theme-tandy .hk-row-combo,
+body.theme-tandy .hk-current-combo { color: inherit; }
+body.theme-tandy .hk-row-unbound,
+body.theme-tandy .hk-tip,
+body.theme-tandy .hk-empty { color: #5b5b5b; }
+body.theme-tandy .hk-target-label,
+body.theme-tandy .hk-current-label { color: var(--maroon); }
+body.theme-tandy .hk-warn { color: var(--maroon); font-weight: 700; }
+body.theme-tandy .hk-capture {
+  background: #fff; color: var(--maroon);
+  border: 1px dashed var(--yellow);
+}
+body.theme-tandy .hk-capture:focus { border-style: solid; border-color: var(--blue2); }
+body.theme-tandy #hk-toggle.hk-toggle--off { background: var(--maroon) !important; color: var(--gray) !important; }
+
+/* ── MODALS (Help, Hotkey setup, Expand) ─────────────────────────────────── */
+body.theme-tandy .modal-backdrop { background: rgba(0,0,123,0.55); }
+body.theme-tandy .modal { background: var(--gray); border: 2px solid var(--yellow); }
+body.theme-tandy .modal-head {
+  background: var(--navy); color: var(--yellow);
+  border-bottom: 1px solid var(--yellow);
+  font-size: 1.25rem; padding: 5px 12px;
+}
+body.theme-tandy .modal-body { color: var(--maroon); }
+body.theme-tandy .modal-body h3 {
+  color: var(--maroon);
+  border-left: 4px solid var(--yellow); padding-left: 8px;
+}
+body.theme-tandy .modal-body li::marker { color: var(--maroon); }
+body.theme-tandy .modal-foot { background: var(--gray); border-top: 1px solid var(--yellow); }
+body.theme-tandy .modal-body kbd {
+  background: var(--navy); color: var(--yellow);
+  border: 1px solid var(--yellow);
+  box-shadow: 1px 1px 0 var(--navy);
+}
+body.theme-tandy .modal-body code,
+body.theme-tandy .modal-body pre {
+  background: #fff; color: var(--maroon);
+  border: 1px solid var(--yellow);
+}
+body.theme-tandy .copy-row pre { border-right: none; }
+
+body.theme-tandy .refiner-default-badge {
+  background: var(--maroon); color: var(--gray); border: 1px solid var(--yellow);
+  font-weight: 400;
+}
+body.theme-tandy .empty { color: var(--gray); }
+
+/* Scrollbars — yellow thumb, navy track */
+body.theme-tandy .list::-webkit-scrollbar-track,
+body.theme-tandy .cat-rows::-webkit-scrollbar-track,
+body.theme-tandy .hk-list::-webkit-scrollbar-track { background: var(--navy); }
+body.theme-tandy .list::-webkit-scrollbar-thumb,
+body.theme-tandy .cat-rows::-webkit-scrollbar-thumb,
+body.theme-tandy .hk-list::-webkit-scrollbar-thumb { background: var(--yellow); border: 1px solid var(--navy); }
+
+/* Flash-on-copy: a quick inverse-video blink */
+@keyframes tandy-flash { 0% { background: var(--maroon); } 100% { background: var(--gray); } }
+body.theme-tandy .panel.flash { animation: tandy-flash 0.35s steps(2) 1; }
 """

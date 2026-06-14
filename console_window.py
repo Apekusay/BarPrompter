@@ -1,7 +1,7 @@
 """
 Console window — a real Cocoa NSWindow + WKWebView that renders the prompt
 archive. The window itself is skin-agnostic; its default look is the LCARS
-skin, and any of the five skins can repaint it via a body class swap.
+skin, and any of the seven skins can repaint it via a body class swap.
 
 Bridge:
   JS → Python:  window.webkit.messageHandlers.console.postMessage({action, id})
@@ -1030,6 +1030,7 @@ body {
       <div class="block b1">
         <select id="theme-select" onchange="changeTheme(this.value)" title="Visual skin">
           <option value="macse">MacSE</option>
+          <option value="tandy">TANDY</option>
           <option value="lcars">LCARS</option>
           <option value="nes">NES</option>
           <option value="bbs">BBS</option>
@@ -1058,7 +1059,7 @@ body {
     <main class="main">
       <div class="header-row">
         <div class="header-left">
-          <div class="title">PROMPT ARCHIVE</div>
+          <div class="title" id="archive-title">PROMPT ARCHIVE</div>
           <button class="pill pill--gold header-newprompt" onclick="startCreate()">＋ NEW PROMPT</button>
         </div>
         <div class="header-right">
@@ -1359,6 +1360,7 @@ let ACTIVE_CAT = "__all__";
 const MAX_VISIBLE_CATS = 6;   // scroll the sidebar category list past this many
 let GLYPHS = {idle: "◣", busy: "◢", ok: "◤"};
 let HELP_TITLE = "OPERATIONS BRIEFING";
+let ARCHIVE_TITLE = "PROMPT ARCHIVE";  // per-theme; mirrors the native window title
 let PROVIDERS = [];          // [{key, name, models:[...]}]
 let ACTIVE_PROVIDER = null;  // provider key of the global default
 let ACTIVE_MODEL = null;     // model id of the global default
@@ -1377,6 +1379,8 @@ function todayBadge() {
 function refreshDateBadges() {
   const sd = document.getElementById("stardate");
   if (sd) sd.textContent = todayBadge();
+  const at = document.getElementById("archive-title");
+  if (at) at.textContent = ARCHIVE_TITLE;
 }
 
 function send(action, payload) {
@@ -2549,6 +2553,7 @@ window.consoleLoad = function(payload) {
     if (payload.glyphs && typeof payload.glyphs === "object") GLYPHS = payload.glyphs;
     if (typeof payload.help_title === "string" && payload.help_title) HELP_TITLE = payload.help_title;
     if (typeof payload.date_label === "string") DATE_LABEL = payload.date_label;
+    if (typeof payload.archive_title === "string" && payload.archive_title) ARCHIVE_TITLE = payload.archive_title;
     if (Array.isArray(payload.providers)) PROVIDERS = payload.providers;
     if (typeof payload.active_provider === "string") ACTIVE_PROVIDER = payload.active_provider;
     if (typeof payload.active_model === "string") ACTIVE_MODEL = payload.active_model;
@@ -2566,7 +2571,7 @@ window.consoleLoad = function(payload) {
 };
 
 function applyTheme(name) {
-  const known = ["lcars","nes","bbs","dark","light","macse"];
+  const known = ["lcars","nes","bbs","dark","light","macse","tandy"];
   if (!known.includes(name)) name = "lcars";
   document.body.className = "theme-" + name;
   const sel = document.getElementById("theme-select");
@@ -2579,6 +2584,13 @@ function changeTheme(name) {
 }
 
 window.applyTheme = applyTheme;
+
+function setArchiveTitle(title) {
+  if (typeof title === "string" && title) ARCHIVE_TITLE = title;
+  const at = document.getElementById("archive-title");
+  if (at) at.textContent = ARCHIVE_TITLE;
+}
+window.setArchiveTitle = setArchiveTitle;
 
 // initial
 render();
@@ -2751,6 +2763,10 @@ class ConsoleWindow:
         if self._webview is None:
             return
         self._fire(f"if (window.applyTheme) window.applyTheme({json.dumps(name)});")
+        if window_title:
+            self._fire(
+                f"if (window.setArchiveTitle) window.setArchiveTitle({json.dumps(window_title)});"
+            )
 
     def fire_create_now(self, prefill=""):
         """Open the New Prompt creator, optionally pre-filling the body. Called

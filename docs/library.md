@@ -208,7 +208,7 @@ Both calls are wrapped in `try/except` so a model failure (rate limit, network e
 
 ## The Console window
 
-A native NSWindow hosting a WebKit view, opened via **Menu bar → Open Console**. Bridges to Python via `pyobjc` — clicking LOAD, CLONE, EDIT, RENAME, MOVE, DELETE in the WebView calls back into the running app. (Its default look is the MacSE skin; any of the six skins can repaint it.)
+A native NSWindow hosting a WebKit view, opened via **Menu bar → Open Console**. Bridges to Python via `pyobjc` — clicking LOAD, CLONE, EDIT, RENAME, MOVE, DELETE in the WebView calls back into the running app. (Its default look is the MacSE skin; any of the seven skins can repaint it.)
 
 ### Layout
 

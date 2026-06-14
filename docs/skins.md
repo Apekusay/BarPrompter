@@ -1,14 +1,14 @@
 # BarPrompter — Skin System
 
-BarPrompter ships six visual "skins" (themes) that change every user-facing surface — menu bar glyphs, every menu label and dialog string, and the full Console WebView. This doc explains how a skin is structured, how to switch one, and how to add your own.
+BarPrompter ships seven visual "skins" (themes) that change every user-facing surface — menu bar glyphs, every menu label and dialog string, and the full Console WebView. This doc explains how a skin is structured, how to switch one, and how to add your own.
 
 ## Contents
 
-- [The six built-in skins](#the-six-built-in-skins)
+- [The seven built-in skins](#the-seven-built-in-skins)
 - [Architecture](#architecture)
 - [Where strings come from: `THEMES`](#where-strings-come-from-themes)
 - [Per-skin styling: `CSS_THEMES`](#per-skin-styling-css_themes)
-- [Window titles: `WINDOW_TITLES`](#window-titles-window_titles)
+- [Window & header titles: `window_title`](#window--header-titles-window_title)
 - [Toast HUD palette: `HUD_PALETTES`](#toast-hud-palette-hud_palettes)
 - [How a theme switch flows](#how-a-theme-switch-flows)
 - [Adding a new skin](#adding-a-new-skin)
@@ -16,16 +16,19 @@ BarPrompter ships six visual "skins" (themes) that change every user-facing surf
 
 ---
 
-## The six built-in skins
+## The seven built-in skins
 
-| Key | Name | Vibe | Idle / Busy / Done glyph |
-|---|---|---|---|
-| `lcars` | LCARS | Star Trek: TNG bridge ops console | ◣ / ◐ / ◉ |
-| `nes` | NES | 8-bit Mario-era pixel CRT | ★ / ◆ / ✚ |
-| `bbs` | BBS | Green-on-black phosphor terminal | ▓ / ▒ / █ |
-| `dark` | Dark | Modern minimal dark | ● / ◐ / ✓ |
-| `light` | Light | Modern minimal light | ○ / ◑ / ✓ |
-| `macse` | MacSE | 1-bit B&W Classic Mac Finder | ❖ / ▥ / ✓ |
+Listed in menu order (`THEME_ORDER`):
+
+| Key | Name | Vibe | Idle / Busy / Done glyph | Window / header title |
+|---|---|---|---|---|
+| `macse` | MacSE | 1-bit B&W Classic Mac Finder | ❖ / ▥ / ✓ | The Macintosh™ Prompter |
+| `tandy` | TANDY | Tandy DeskMate EGA GUI shell | ▒ / ▓ / █ | Personal DeskMate |
+| `lcars` | LCARS | Star Trek: TNG bridge ops console | ◣ / ◐ / ◉ | P-LCARS <<ACCESS GRANTED>> |
+| `nes` | NES | 8-bit Mario-era pixel CRT | ★ / ◆ / ✚ | ★Super Promptio World★ |
+| `bbs` | BBS | Green-on-black phosphor terminal | ▓ / ▒ / █ | Prompt Lair BBS |
+| `dark` | Dark | Modern minimal dark | ● / ◐ / ✓ | Barprompter v42 |
+| `light` | Light | Modern minimal light | ○ / ◑ / ✓ | Barprompter v42 |
 
 **MacSE** is the default skin (`DEFAULT_THEME`), but **LCARS is the structural *base*** — every skin, MacSE included, is implemented as a delta on top of the same base markup, whose un-overridden chrome reads as LCARS. "Default skin" (what you see on first launch) and "base look" (what the shared markup falls back to) are two different things.
 
@@ -41,10 +44,9 @@ A skin in BarPrompter is **three coupled tables** in `themes.py`:
 
 ```
 themes.py
-├─ THEMES          — every user-facing string, per theme
+├─ THEMES          — every user-facing string, per theme (incl. window_title)
 ├─ CSS_THEMES      — additional CSS appended to the base stylesheet
-├─ HUD_PALETTES    — colors + font for the native refine toast HUD
-└─ WINDOW_TITLES   — NSWindow titles for the Console window
+└─ HUD_PALETTES    — colors + font for the native refine toast HUD
 ```
 
 Plus three helper APIs:
@@ -73,7 +75,8 @@ Each entry in `THEMES` is a flat dict of keys grouped logically:
 These are the menu bar icon characters for the three states. Single Unicode glyphs work best — emoji can render at unpredictable widths.
 
 ### Window title (1 key)
-- `window_title` — fallback used when `WINDOW_TITLES` doesn't override it.
+- `window_title` — drives both the native NSWindow title bar **and** the in-Console
+  header (the top-left title slot). See [Window & header titles](#window--header-titles-window_title).
 
 ### Date label (1 key)
 - `date_label` — prefix shown before the `YY.MM.DD` date stamp on cards, the
@@ -165,9 +168,21 @@ A handful of conventions hold across the existing themes:
 
 ---
 
-## Window titles: `WINDOW_TITLES`
+## Window & header titles: `window_title`
 
-Per-theme NSWindow title for the Console window — overrides `THEMES[name]["window_title"]` when set. Currently defaults are sufficient and `WINDOW_TITLES` is mostly empty / unused; the `window_title` key in `THEMES` is the canonical source.
+Each theme's `THEMES[name]["window_title"]` drives **two** surfaces at once:
+
+1. **The native NSWindow title** — the text macOS draws in the Console window's title bar.
+2. **The in-Console header** — the big title in the top-left of the Console's main pane (the slot that used to read a static "PROMPT ARCHIVE").
+
+Both are kept in sync by the same string, so a skin only declares its title in one place. There is **no separate `WINDOW_TITLES` table** — `window_title` in `THEMES` is the single canonical source.
+
+How it reaches each surface:
+
+- **Native title** — `App._set_theme()` calls `console.set_theme(theme_key, window_title=self.t("window_title"))`, which calls `NSWindow.setTitle_(...)`.
+- **In-Console header** — `_library_payload()` sends `archive_title` (= `self.t("window_title")`) into the WebView; the JS stores it in `ARCHIVE_TITLE` and writes it into the `#archive-title` element via `refreshDateBadges()`. On a *live* skin switch (window already open), `set_theme()` additionally fires `window.setArchiveTitle(...)` so the header updates instantly without a full payload reload.
+
+Keep titles reasonably short — the in-Console header shares its row with the `＋ NEW PROMPT` button at a fixed ~1000px window width, so very long titles can crowd it.
 
 ---
 
@@ -201,7 +216,7 @@ When the user picks **Visual skin → NES**:
    - Each divider's title gets the new `div_*` strings
    - Quit item title is updated
    - Theme submenu rebuilt with the new active marker
-4. **Library WebView refresh** — if open, the window's body class is swapped (`document.body.className = "theme-nes"`), which immediately flips every CSS rule scoped to `body.theme-nes`.
+4. **Library WebView refresh** — if open, the window's body class is swapped (`document.body.className = "theme-nes"`), which immediately flips every CSS rule scoped to `body.theme-nes`. The native window title (`setTitle_`) and the in-Console header (`setArchiveTitle`) are both updated to the new theme's `window_title`.
 5. **Toast HUD** — `self._hud.set_theme("nes")` updates the cached theme key; the next toast renders with the NES palette.
 6. A `notif_theme`-titled notification fires.
 
@@ -247,7 +262,7 @@ Adding a skin called e.g. `vaporwave` is roughly:
 3. **Register the skin** in `THEME_ORDER`:
 
    ```python
-   THEME_ORDER = ["lcars", "nes", "bbs", "dark", "light", "macse", "vaporwave"]
+   THEME_ORDER = ["macse", "tandy", "lcars", "nes", "bbs", "dark", "light", "vaporwave"]
    ```
 
    Order in this list = order in the **Visual skin** menu.
@@ -312,6 +327,20 @@ A System 6/7 Finder in strict **1-bit black & white** — the only two colors ar
 - `border-radius: 0` and `text-transform: none` are forced globally; buttons use a 9px radius to read as the era's rounded-rect push buttons. `-webkit-font-smoothing: none` keeps the bitmap fonts crisp.
 
 The strings lean into the period UI vocabulary — folders instead of categories, the **Chooser**, "Shut Down" for quit, "Sorry, a System Error Occurred" for faults.
+
+### TANDY
+
+Emulates **Tandy DeskMate** — the EGA-era GUI shell shipped with the Tandy 1000 (~1990). Built on a flat 6-color palette pixel-sampled from DeskMate 3.05 screenshots: teal desktop (`#007B7B`), navy chrome (`#00007B`), gray dialog interiors (`#BDBDBD`), maroon text/selection (`#7B0000`), yellow borders/captions (`#BDBD00`), and a brighter blue accent (`#0000BD`). There is no pure white anywhere — that's what sells the period look.
+
+Defining moves:
+
+- **Flat single-line boxes.** `border-radius: 0` and `text-shadow: none` forced globally; every surface is a flat rectangle with a 1–2px solid border (no bevels, no rounding) — the DeskMate dialog idiom.
+- **Navy menu sidebar** with a yellow box border; its blocks/stats are navy tiles with yellow text and yellow hairline borders, inverting to maroon-on-gray on hover (the DeskMate selection bar).
+- **Gray-bodied panels with navy title bars** — prompt cards read as DeskMate windows: a navy/yellow title strip over a gray interior with maroon body text.
+- **VT323 web font** stands in for the IBM/EGA ROM bitmap font; `-webkit-font-smoothing: none` keeps the glyphs crisp and blocky.
+- A `tandy-flash` keyframe provides the brief highlight pulse on action.
+
+Strings lean into the DOS/DeskMate vocabulary — `── File F2 ──` style dividers, `Exit  Esc` for quit, `DATE` date label, and `▒▓█` shade-block glyphs.
 
 ---
 

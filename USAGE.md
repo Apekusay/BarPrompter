@@ -206,18 +206,19 @@ The model gets a list of your existing categories every time it's asked to sugge
 
 ## Themes
 
-**Visual skin** menu. Six themes:
+**Visual skin** menu. Seven themes:
 
 | Theme | Vibe | Glyph (idle) |
 |---|---|---|
 | **MacSE** | 1-bit B&W Classic Mac Finder (default) | ❖ |
+| **TANDY** | Tandy DeskMate EGA GUI shell | ▒ |
 | **LCARS** | Star Trek: TNG bridge ops | ◣ |
 | **NES** | 8-bit pixel / CRT | ★ |
 | **BBS** | Green phosphor terminal | ▓ |
 | **Dark** | Modern minimal dark | ● |
 | **Light** | Modern minimal light | ○ |
 
-Switching themes updates: menu bar glyphs (idle/busy/done), every menu label that has a thematic equivalent, dialog titles and button labels, and the Console window CSS.
+Switching themes updates: menu bar glyphs (idle/busy/done), every menu label that has a thematic equivalent, dialog titles and button labels, the Console window CSS, and both the window title bar and the Console's in-window header (each skin has its own title — e.g. *The Macintosh™ Prompter*, *Prompt Lair BBS*).
 
 The theme choice persists across launches in `settings.json`.
 
@@ -233,7 +234,7 @@ BarPrompter has two hotkey paths: a built-in **Hotkey Manager** (recommended) an
 
 | Tab | Targets |
 |---|---|
-| **MENU** | Refine, Quick Save: Prompt, Quick Save: Clip, Open Console, Create new prompt, Open Clipboard As: Prompt, Open Clipboard As: Clip, Manage categories, Manage clips, Re-sync archive |
+| **MENU** | Refine copied prompt, Refine: Custom prompt…, Quick Save: Prompt, Quick Save: Clip, Open Console, Create new prompt, Ask a quick question, Open Clipboard As: Prompt, Open Clipboard As: Clip, Manage categories, Manage clips, Re-sync archive |
 | **PROMPTS** | Every saved prompt — pressing the combo copies the body to the clipboard |
 | **CLIPS** | Every saved clip — pressing the combo copies the body to the clipboard |
 
