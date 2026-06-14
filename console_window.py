@@ -1088,7 +1088,7 @@ body {
           <textarea id="creator-body" placeholder="Paste or write the prompt body…"></textarea>
           <div class="creator-foot">
             <button class="pill" id="creator-commit" onclick="commitCreate()">COMMIT</button>
-            <button class="pill pill--blue" id="creator-improve" onclick="improveCreate()">IMPROVE</button>
+            <button class="pill pill--blue" id="creator-improve" onclick="improveCreate()">REFINE</button>
             <button class="pill pill--violet" id="creator-clear" onclick="clearCreate()">CLEAR</button>
             <button class="pill pill--alert" id="creator-cancel" onclick="cancelCreate()">CANCEL</button>
           </div>
@@ -1321,7 +1321,7 @@ body {
 
         <h3>Saving — prompts vs. clips</h3>
         <ul>
-          <li><strong>Prompts</strong> are titled, categorized archive records. <strong>Quick Save → Prompt</strong> auto-titles and files one with no dialog; <strong>＋ NEW PROMPT</strong> here opens the full editor (with an <strong>IMPROVE</strong> button that runs the default refiner).</li>
+          <li><strong>Prompts</strong> are titled, categorized archive records. <strong>Quick Save → Prompt</strong> auto-titles and files one with no dialog; <strong>＋ NEW PROMPT</strong> here opens the full editor (with a <strong>REFINE</strong> button that runs the default refiner).</li>
           <li><strong>Clips</strong> (<strong>✂ CLIPS</strong>) are verbatim clipboard stashes — no title, no LLM. Promote a clip to a full prompt anytime.</li>
         </ul>
 
@@ -1329,7 +1329,7 @@ body {
         <ul>
           <li><strong>Filter archive…</strong> searches titles and bodies live.</li>
           <li>The sidebar lists categories with counts; click one to filter, or <strong>ALL PROMPTS</strong> to clear.</li>
-          <li>Each record: <strong>LOAD</strong> (copy to clipboard), <strong>CLONE</strong>, <strong>EDIT</strong>, <strong>RENAME</strong>, <strong>MOVE</strong> (change category), <strong>DELETE</strong>.</li>
+          <li>Each record: <strong>LOAD</strong> (copy to clipboard), <strong>CLONE</strong>, <strong>EDIT</strong> (title &amp; body), <strong>MOVE</strong> (change category), <strong>DELETE</strong>.</li>
           <li><strong>⚙ MANAGE CATEGORIES</strong> to add, rename, or delete categories (deleting moves its prompts to General).</li>
           <li>The skin dropdown (top-left) repaints everything — LCARS, NES, BBS, Dark, Light.</li>
         </ul>
@@ -1529,7 +1529,6 @@ function render() {
               <button class="pill" onclick="copyItem('${item.id}', event)">LOAD</button>
               <button class="pill pill--clone" onclick="cloneItem('${item.id}', event)">CLONE</button>
               <button class="pill pill--gold" onclick="startEdit('${item.id}', event)">EDIT</button>
-              <button class="pill pill--violet" onclick="rename('${item.id}', event)">RENAME</button>
               <button class="pill pill--blue" onclick="moveItem('${item.id}', event)">MOVE</button>
               <button class="pill pill--alert" onclick="del('${item.id}', event)">DELETE</button>
             </span>
@@ -1542,8 +1541,9 @@ function render() {
           <label for="edit-body-${item.id}">BODY</label>
           <textarea id="edit-body-${item.id}">${body}</textarea>
           <div class="panel-edit-foot">
-            <button class="pill" onclick="commitEdit('${item.id}', event)">SAVE</button>
-            <button class="pill pill--alert" onclick="cancelEdit('${item.id}', event)">CANCEL</button>
+            <button class="pill" id="edit-save-${item.id}" onclick="commitEdit('${item.id}', event)">SAVE</button>
+            <button class="pill pill--blue" id="edit-refine-${item.id}" onclick="refineEdit('${item.id}', event)">REFINE</button>
+            <button class="pill pill--alert" id="edit-cancel-${item.id}" onclick="cancelEdit('${item.id}', event)">CANCEL</button>
           </div>
         </div>
       </div>`;
@@ -1965,6 +1965,46 @@ function commitEdit(id, ev) {
   send("edit", {id, title, body});
 }
 
+let EDIT_REFINE_ID = null;
+
+function setEditBusy(id, busy) {
+  ["edit-save-", "edit-refine-", "edit-cancel-"].forEach(prefix => {
+    const el = document.getElementById(prefix + id);
+    if (el) el.disabled = busy;
+  });
+  const btn = document.getElementById("edit-refine-" + id);
+  if (btn) btn.textContent = busy ? "REFINING…" : "REFINE";
+}
+
+function refineEdit(id, ev) {
+  if (ev) ev.stopPropagation();
+  const b = document.getElementById(`edit-body-${id}`);
+  if (!b) return;
+  const body = b.value;
+  if (!body.trim()) { alert("Body is empty — nothing to refine."); return; }
+  EDIT_REFINE_ID = id;
+  setEditBusy(id, true);
+  send("edit_refine", {body});
+}
+
+window.applyEditRefinement = function(text) {
+  const id = EDIT_REFINE_ID;
+  if (id == null) return;
+  if (typeof text === "string") {
+    const b = document.getElementById(`edit-body-${id}`);
+    if (b) b.value = text;
+  }
+  setEditBusy(id, false);
+  EDIT_REFINE_ID = null;
+}
+
+window.editBusyDone = function() {
+  const id = EDIT_REFINE_ID;
+  if (id == null) return;
+  setEditBusy(id, false);
+  EDIT_REFINE_ID = null;
+}
+
 function todayStardate() {
   const d = new Date();
   return pad2(d.getUTCFullYear() % 100) + "." + pad2(d.getUTCMonth() + 1) + "." + pad2(d.getUTCDate());
@@ -2013,7 +2053,7 @@ function setCreatorBusy(busy) {
     if (el) el.disabled = busy;
   });
   const btn = document.getElementById("creator-improve");
-  if (btn) btn.textContent = busy ? "IMPROVING…" : "IMPROVE";
+  if (btn) btn.textContent = busy ? "REFINING…" : "REFINE";
 }
 
 function improveCreate() {
@@ -2209,13 +2249,6 @@ function copyItem(id, ev) {
 function cloneItem(id, ev) {
   if (ev) ev.stopPropagation();
   send("clone", {id});
-}
-
-function rename(id, ev) {
-  if (ev) ev.stopPropagation();
-  const item = FAVORITES.find(x => x.id === id);
-  const next = prompt("New title:", item ? item.title : "");
-  if (next && next.trim()) send("rename", {id, title: next.trim()});
 }
 
 function del(id, ev) {
@@ -2801,6 +2834,12 @@ class ConsoleWindow:
 
     def creator_busy_done(self):
         self._fire("if (window.creatorBusyDone) window.creatorBusyDone();")
+
+    def push_edit_refinement(self, text):
+        self._fire(f"if (window.applyEditRefinement) window.applyEditRefinement({json.dumps(text)});")
+
+    def edit_busy_done(self):
+        self._fire("if (window.editBusyDone) window.editBusyDone();")
 
     def set_theme(self, name, window_title=None):
         """Push a theme change into the live WebView (no rebuild needed)."""

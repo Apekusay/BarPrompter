@@ -82,7 +82,8 @@ One refiner is always the default, marked with a **✓** in the menu and a **DEF
 - the **bare refine hotkey** (Hotkey Manager → `Refine copied prompt`)
 - the **`refine` trigger file**
 - the Console **Clipboard Editor → REFINE** button
-- the Creator panel **IMPROVE** button
+- the Creator panel **REFINE** button
+- the per-prompt inline **Edit panel → REFINE** button
 
 Picking a leaf under **Refine copied prompt ▸** runs *that* refiner regardless of which is default.
 

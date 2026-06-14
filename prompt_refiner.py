@@ -1397,17 +1397,6 @@ class App(rumps.App):
             self._favorites = [x for x in self._favorites if x.get("id") != target_id]
             self._persist()
             return
-        if action == "rename":
-            target_id = msg.get("id")
-            new_title = (msg.get("title") or "").strip()
-            if not new_title:
-                return
-            for x in self._favorites:
-                if x.get("id") == target_id:
-                    x["title"] = new_title
-                    break
-            self._persist()
-            return
         if action == "create":
             title = (msg.get("title") or "").strip()
             body = msg.get("body") or ""
@@ -1653,6 +1642,26 @@ class App(rumps.App):
                 finally:
                     self._busy = prev_busy
             threading.Thread(target=_work_improve, daemon=True).start()
+            return
+        if action == "edit_refine":
+            body = msg.get("body") or ""
+            if not body.strip() or not self._ensure_client():
+                self._console.edit_busy_done()
+                return
+            def _work_edit_refine():
+                prev_busy = self._busy
+                self._busy = True
+                self._set_status("busy", reset=False)
+                try:
+                    refined = self.refine(body)
+                    self._console.push_edit_refinement(refined)
+                    self._set_status("ok")
+                except Exception as e:
+                    self._console.edit_busy_done()
+                    rumps.notification(self.t("notif_fault"), "Refinement failed", str(e))
+                finally:
+                    self._busy = prev_busy
+            threading.Thread(target=_work_edit_refine, daemon=True).start()
             return
         if action == "new_category":
             name = sanitize_category(msg.get("name"))

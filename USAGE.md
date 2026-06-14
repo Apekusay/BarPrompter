@@ -77,7 +77,7 @@ A "refine" is a single round-trip to your selected model: your copied text is th
 - **Documentation** — reshapes your text into a prompt for technical docs
 - **PRD/ERD** — reshapes it into a prompt for a Product Requirements Doc and/or an Entity-Relationship Diagram
 
-Manage them from the same submenu's **Manage refiners…** entry (or the **⌬ REFINERS** button in the Console sidebar): add your own, clone or edit bodies, or change which one is the default. The default is what the refine **hotkey**, the `refine` **trigger file**, and the Console **REFINE** / **IMPROVE** buttons use.
+Manage them from the same submenu's **Manage refiners…** entry (or the **⌬ REFINERS** button in the Console sidebar): add your own, clone or edit bodies, or change which one is the default. The default is what the refine **hotkey**, the `refine` **trigger file**, and the Console **REFINE** buttons use.
 
 For a throwaway instruction you don't want to save, use **Refine copied prompt ▸ Custom…**: type the instruction in the dialog and it's used **verbatim** as the system prompt for that one refine. It's one-shot (always blank) and never persisted — for anything reusable, make a refiner.
 
@@ -156,7 +156,7 @@ Anything saved goes into `favorites.json` as a list of `{id, title, body, catego
 ### Editing
 
 - **Edit archive (TextEdit)…** opens `favorites.json` in TextEdit. Save the file, then click **Re-sync archive** to pick up the changes — no app restart needed.
-- The Console window has inline **CLONE** / **RENAME** / **DELETE** controls per entry.
+- The Console window has inline **CLONE** / **EDIT** / **DELETE** controls per entry.
 
 If `favorites.json` ever becomes malformed, BarPrompter renames it to `favorites.corrupt.json` and starts fresh rather than crashing. You can recover by copy-pasting the readable parts back into a new `favorites.json` and clicking **Re-sync archive**.
 
@@ -168,8 +168,7 @@ If `favorites.json` ever becomes malformed, BarPrompter renames it to `favorites
 
 - **LOAD** — push the body to clipboard
 - **CLONE** — duplicate the prompt (titled "… (COPY)") in the same category
-- **EDIT** — edit body in place
-- **RENAME** — edit title in place
+- **EDIT** — edit title and body in place (with an inline **REFINE** button that runs the body through the default refiner)
 - **MOVE** — change the prompt's category
 - **DELETE** — remove from archive
 - **Filter box** — live substring filter across titles and bodies

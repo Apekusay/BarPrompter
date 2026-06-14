@@ -54,7 +54,7 @@ See [`USAGE.md`](USAGE.md#providers--models) for the full provider matrix, inclu
 Every saved prompt lives under `~/Library/Application Support/BarPrompter/favorites.json` and is browsable three ways:
 
 - **Menu bar → Prompts ▸** — fast keyboard-driven submenus, grouped by category
-- **Open Console** — the full-screen Console (Classic Mac Finder under the default MacSE skin) with filter, load, clone, edit, rename, move, delete
+- **Open Console** — the full-screen Console (Classic Mac Finder under the default MacSE skin) with filter, load, clone, edit, move, delete
 - **Edit archive (TextEdit)…** — raw JSON, then **Re-sync archive** to reload without restarting
 
 You can also create prompts from scratch (**Create new prompt…**) and manage categories (**Manage categories…**, which opens the Console's category manager to add, rename, or delete them).

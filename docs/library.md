@@ -143,8 +143,7 @@ The submenu rebuilds every time the favorites file changes. If you have hundreds
 | Action | Where to do it |
 |---|---|
 | **Clone** a prompt | Console window → click **CLONE** on the panel — duplicates it as "… (COPY)" in the same category |
-| **Rename** a prompt | Console window → click **RENAME** on the panel, type new title, press Save |
-| **Edit** body text | Console window → click **EDIT** on the panel |
+| **Edit** title &amp; body | Console window → click **EDIT** on the panel — edit the title and/or body fields, press Save. An inline **REFINE** button reruns the body through the default refiner before saving |
 | **Change category** | Console window → click **MOVE** on the panel; or hand-edit JSON |
 | **Delete** a prompt | Console window → **DELETE** pill, with confirm |
 | **Bulk edit anything** | **Menu bar → Edit archive (TextEdit)…** then **Re-sync archive** |
@@ -208,7 +207,7 @@ Both calls are wrapped in `try/except` so a model failure (rate limit, network e
 
 ## The Console window
 
-A native NSWindow hosting a WebKit view, opened via **Menu bar → Open Console**. Bridges to Python via `pyobjc` — clicking LOAD, CLONE, EDIT, RENAME, MOVE, DELETE in the WebView calls back into the running app. (Its default look is the MacSE skin; any of the seven skins can repaint it.)
+A native NSWindow hosting a WebKit view, opened via **Menu bar → Open Console**. Bridges to Python via `pyobjc` — clicking LOAD, CLONE, EDIT, MOVE, DELETE in the WebView calls back into the running app. (Its default look is the MacSE skin; any of the seven skins can repaint it.)
 
 ### Layout
 
@@ -220,7 +219,7 @@ A native NSWindow hosting a WebKit view, opened via **Menu bar → Open Console*
 │          │ │ Refactor a Python class for clarity   │         │
 │ Code (4) │ │ ─────────────────────────────────────  │         │
 │ Writing  │ │ You are a senior Python engineer…     │         │
-│ Research │ │ [LOAD] [CLONE] [EDIT] [RENAME] [MOVE] [DELETE] │     │
+│ Research │ │ [LOAD] [CLONE] [EDIT] [MOVE] [DELETE]  │         │
 │          │ └────────────────────────────────────────┘         │
 │ b3       │ ┌─ 02 ──────────── [Writing] ──         ┐         │
 │ stat     │ │ Critique my essay for tone shifts     │         │
@@ -237,7 +236,7 @@ A native NSWindow hosting a WebKit view, opened via **Menu bar → Open Console*
   - Stardate (LCARS formatting of `created_at`)
   - Title
   - Body (truncated; full text in the EXPAND modal)
-  - Action pills (LOAD, CLONE, EDIT, RENAME, MOVE, DELETE)
+  - Action pills (LOAD, CLONE, EDIT, MOVE, DELETE)
 - **Modals** — overlays for EXPAND (full body view), help, and hotkey setup. Closing returns you to the panel grid.
 
 ### Why a WebView?

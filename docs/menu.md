@@ -30,7 +30,7 @@ Opens the Console with the current clipboard loaded into an editing surface — 
 
 | Leaf | Opens |
 |---|---|
-| **Prompt** | The **New Prompt editor** (Creator) with the clipboard pre-filled in the body. You type a **title**, pick a **category**, and **COMMIT** — the full, considered prompt surface. **IMPROVE** runs the body through the refine pipeline; **CLEAR** / **CANCEL** as usual. |
+| **Prompt** | The **New Prompt editor** (Creator) with the clipboard pre-filled in the body. You type a **title**, pick a **category**, and **COMMIT** — the full, considered prompt surface. **REFINE** runs the body through the refine pipeline; **CLEAR** / **CANCEL** as usual. |
 | **Clip** | The body-only **Clipboard Editor** panel. |
 
 #### Clipboard Editor (the Clip leaf) — footer actions
@@ -62,7 +62,7 @@ A themed toast (top-right floating panel) tracks the call: *Refining · {refiner
 
 **Custom…** pops a native dialog for a one-off instruction and refines the clipboard with it — used **verbatim** as the system prompt (no reply-only guard appended), one-shot (always blank), and never saved. Same toast and guards as a normal refine. Bindable as a global hotkey (Hotkey Manager → MENU tab → **Refine: Custom prompt…**), which re-opens the dialog; not exposed as a trigger file. Full reference: [refiners.md → Custom refine](refiners.md#custom-refine).
 
-**Manage refiners…** opens the Console straight to the Refiners view (sidebar **⌬ REFINERS**), where you create / edit / delete refiners and set the default. The **default** refiner is the one used by the refine hotkey, the `refine` trigger file, and the Console **REFINE** / **IMPROVE** buttons. Full reference: [refiners.md](refiners.md).
+**Manage refiners…** opens the Console straight to the Refiners view (sidebar **⌬ REFINERS**), where you create / edit / delete refiners and set the default. The **default** refiner is the one used by the refine hotkey, the `refine` trigger file, and the Console **REFINE** buttons. Full reference: [refiners.md](refiners.md).
 
 ### Quick Save ▸  *(submenu)*
 
@@ -103,7 +103,7 @@ Clips are saved by **Quick Save ▸ Clip**, the **SAVE CLIP** button in the Clip
 
 ### Open Console
 
-Opens the full WebKit archive window. See [library.md § The Console window](library.md#the-console-window) for layout and the LOAD / CLONE / EDIT / RENAME / MOVE / DELETE actions inside.
+Opens the full WebKit archive window. See [library.md § The Console window](library.md#the-console-window) for layout and the LOAD / CLONE / EDIT / MOVE / DELETE actions inside.
 
 The window is a single shared instance — re-opening doesn't spawn a new window, it just brings the existing one to front and re-syncs.
 
@@ -118,7 +118,7 @@ The form has four buttons in the foot row:
 | Button | Effect |
 |---|---|
 | **COMMIT** | Validates title + body, sends `create` to the host, closes the form. |
-| **IMPROVE** | Sends the body through the same refine pipeline used for clipboard refines; the result replaces the body field. Buttons disable while busy; label shows "IMPROVING…". |
+| **REFINE** | Sends the body through the same refine pipeline used for clipboard refines; the result replaces the body field. Buttons disable while busy; label shows "REFINING…". |
 | **CLEAR** | Empties title, category, and body fields and refocuses title. |
 | **CANCEL** | Dismisses without saving. |
 
