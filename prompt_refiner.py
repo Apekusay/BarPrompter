@@ -50,8 +50,26 @@ CATEGORY_PROMPT_TEMPLATE = (
     "Reply with ONLY the category name — no quotes, no explanation.\n\n"
     "Existing categories:\n{existing}"
 )
+QUICK_QUESTION_PROMPT = "You are a helpful, concise assistant. Answer the user's question directly in plain text — no preamble, no sign-off."
 
 DEFAULT_CATEGORY = "General"
+
+
+def sanitize_category(raw):
+    """Collapse a category name to a single clean line.
+
+    Models occasionally leak control tokens or a second line (e.g. a stray
+    "<bos>" on its own line). A literal newline in a category name breaks the
+    inline onclick="setCat('…')" JS string in the console, leaving the chip
+    unclickable — so we keep only the first non-empty line and strip enclosing
+    quotes/punctuation. Returns DEFAULT_CATEGORY if nothing usable remains.
+    """
+    if not raw:
+        return DEFAULT_CATEGORY
+    # First non-empty line only — drops leaked second-line tokens like "<bos>".
+    line = next((ln.strip() for ln in str(raw).splitlines() if ln.strip()), "")
+    cat = line.strip().strip('"').strip("'").strip(".").strip()
+    return cat or DEFAULT_CATEGORY
 
 # Seed refiners — shipped defaults written to refiners.json on first run (and
 # when a corrupt file is quarantined). SEED_REFINER_ROLE/SYSTEM_PROMPT remain the
@@ -147,6 +165,7 @@ LBL_ARCHIVE = "Prompts"
 LBL_CLIPS = "Clips"
 LBL_MANAGE_CLIPS = "Manage clips…"
 LBL_OPEN_LIBRARY = "Open Console"
+LBL_QUICK_QUESTION = "Ask a quick question…"
 LBL_CREATE_PROMPT = "Create new prompt…"
 LBL_MANAGE_CATEGORIES = "Manage categories…"
 LBL_EDIT_ARCHIVE = "Edit archive (TextEdit)…"
@@ -233,12 +252,20 @@ def load_favorites():
         items = data.get("favorites", [])
         if not isinstance(items, list):
             raise ValueError("favorites is not a list")
+        # Heal categories that earlier writes stored with embedded newlines or
+        # leaked tokens (e.g. "Prompting\n<bos>"), which break the console UI.
         for x in items:
-            if not x.get("category"):
-                x["category"] = DEFAULT_CATEGORY
+            x["category"] = sanitize_category(x.get("category"))
         cats = data.get("categories")
         if not isinstance(cats, list) or not cats:
             cats = [DEFAULT_CATEGORY]
+        # sanitize + de-dupe the stored category list, preserving order
+        clean_cats = []
+        for c in cats:
+            sc = sanitize_category(c)
+            if sc not in clean_cats:
+                clean_cats.append(sc)
+        cats = clean_cats
         # ensure every category referenced by an item is present
         for x in items:
             c = x.get("category", DEFAULT_CATEGORY)
@@ -430,7 +457,7 @@ def suggest_category(provider_key, client, model, body, existing):
             user=body,
             max_tokens=16,
         )
-        cat = out.strip().strip('"').strip("'").strip(".")
+        cat = sanitize_category(out)
         if cat:
             return cat
     except Exception:
@@ -533,6 +560,7 @@ class App(rumps.App):
             self._archive_menu,
             self._clips_menu,
             rumps.MenuItem(LBL_CREATE_PROMPT, callback=self.create_prompt),
+            rumps.MenuItem(LBL_QUICK_QUESTION, callback=self.ask_quick_question),
             rumps.MenuItem(LBL_MANAGE_CATEGORIES, callback=self.manage_categories),
             None,
             self._div_system,
@@ -549,6 +577,7 @@ class App(rumps.App):
         self._busy = False
         self._client = None
         self._client_provider = None
+        self._clients = {}  # provider_key -> client, for one-off Quick Question targets
         self._favorites, self._categories = load_favorites()
         self._clips = load_clips()
         self._refiners = load_refiners()
@@ -740,10 +769,12 @@ class App(rumps.App):
         if not creds:
             return
         save_creds(provider_key, creds)
+        self._clients.pop(provider_key, None)
         if provider_key == self._provider:
             try:
                 self._client = build_client(provider_key, creds)
                 self._client_provider = provider_key
+                self._clients[provider_key] = self._client
             except Exception as e:
                 rumps.notification(self.t("notif_fault"), "Client init failed", str(e))
                 return
@@ -833,6 +864,16 @@ class App(rumps.App):
             },
             "help_title": self.t("dlg_help_title"),
             "date_label": THEMES.get(self._theme, {}).get("date_label", ""),
+            "providers": [
+                {
+                    "key": pk,
+                    "name": PROVIDERS[pk]["name"],
+                    "models": list(PROVIDERS[pk]["models"]),
+                }
+                for pk in PROVIDER_ORDER
+            ],
+            "active_provider": self._provider,
+            "active_model": self._model,
         }
 
     def _persist(self):
@@ -881,23 +922,39 @@ class App(rumps.App):
     def _ensure_client(self):
         if self._client is not None and self._client_provider == self._provider:
             return True
-        creds = load_creds(self._provider)
+        client = self._client_for(self._provider)
+        if client is None:
+            return False
+        self._client = client
+        self._client_provider = self._provider
+        self._clients[self._provider] = client
+        return True
+
+    def _client_for(self, provider_key):
+        """Build-or-fetch a client for any provider, caching one per provider so
+        a one-off Quick Question can target a non-default model without disturbing
+        the active default client. Prompts for credentials on first use. Returns
+        the client, or None if credentials are missing/declined or init fails."""
+        cached = self._clients.get(provider_key)
+        if cached is not None:
+            return cached
+        creds = load_creds(provider_key)
         if not creds:
-            creds = prompt_for_provider_credentials(self._provider, self._theme)
+            creds = prompt_for_provider_credentials(provider_key, self._theme)
             if not creds:
                 rumps.alert(
                     self.t("dlg_authz_title"),
                     self.t("dlg_authz_msg"),
                 )
-                return False
-            save_creds(self._provider, creds)
+                return None
+            save_creds(provider_key, creds)
         try:
-            self._client = build_client(self._provider, creds)
-            self._client_provider = self._provider
+            client = build_client(provider_key, creds)
         except Exception as e:
             rumps.notification(self.t("notif_fault"), "Client init failed", str(e))
-            return False
-        return True
+            return None
+        self._clients[provider_key] = client
+        return client
 
     def refine(self, text, refiner=None):
         system = (refiner or self._default_refiner()).get("body") or SYSTEM_PROMPT
@@ -1125,8 +1182,7 @@ class App(rumps.App):
         r = win.run()
         if not r.clicked:
             return None
-        text = (r.text or "").strip()
-        return text or DEFAULT_CATEGORY
+        return sanitize_category(r.text)
 
     def open_clipboard_as_prompt(self, _):
         """Open Clipboard As → Prompt: open the New Prompt creator with the
@@ -1224,6 +1280,10 @@ class App(rumps.App):
     def create_prompt(self, _):
         self._console.show(self._library_payload(), auto_create=True)
 
+    @rumps.clicked(LBL_QUICK_QUESTION)
+    def ask_quick_question(self, _):
+        self._console.show(self._library_payload(), open_quick_question=True)
+
     def _handle_console_message(self, msg):
         action = msg.get("action")
         if action == "ready":
@@ -1251,6 +1311,9 @@ class App(rumps.App):
             if getattr(self._console, "_fire_help_on_ready", False):
                 self._console._fire_help_on_ready = False
                 self._console._fire("if (window.showHelp) window.showHelp();")
+            if getattr(self._console, "_fire_quick_question_on_ready", False):
+                self._console._fire_quick_question_on_ready = False
+                self._console._fire("if (window.openQuickQuestion) window.openQuickQuestion();")
             return
         if action == "theme_changed":
             new_theme = msg.get("theme")
@@ -1307,7 +1370,7 @@ class App(rumps.App):
         if action == "create":
             title = (msg.get("title") or "").strip()
             body = msg.get("body") or ""
-            category = (msg.get("category") or "").strip() or DEFAULT_CATEGORY
+            category = sanitize_category(msg.get("category"))
             if not title or not body.strip():
                 return
             if category not in self._categories:
@@ -1348,7 +1411,7 @@ class App(rumps.App):
             return
         if action == "move":
             target_id = msg.get("id")
-            new_cat = (msg.get("category") or "").strip() or DEFAULT_CATEGORY
+            new_cat = sanitize_category(msg.get("category"))
             if new_cat not in self._categories:
                 self._categories.append(new_cat)
             for x in self._favorites:
@@ -1404,6 +1467,71 @@ class App(rumps.App):
             self._save_clip(body)
             self._console.clip_busy_done()
             self._console.close_clipboard_editor()
+            return
+        if action == "quick_question":
+            text = (msg.get("text") or "").strip()
+            if not text:
+                self._console.push_quick_answer("")
+                return
+            if self._busy:
+                self._console.push_quick_answer(
+                    "Busy with another request — try again in a moment."
+                )
+                return
+            # Resolve the requested provider/model, falling back to the active
+            # default. A one-off question can target any model without changing
+            # the global default selection.
+            provider = msg.get("provider")
+            model = msg.get("model")
+            if provider not in PROVIDERS:
+                provider, model = self._provider, self._model
+            elif model not in PROVIDERS[provider]["models"]:
+                model = PROVIDERS[provider]["default_model"]
+            # Build/fetch the client on the main thread (credential prompts use AppKit).
+            client = self._client_for(provider)
+            if client is None:
+                self._console.push_quick_answer(
+                    "No model client available. Set up provider credentials and retry."
+                )
+                return
+            def _work_question():
+                prev_busy = self._busy
+                self._busy = True
+                self._set_status("busy", reset=False)
+                try:
+                    answer = call_chat(
+                        provider, client, model,
+                        system=QUICK_QUESTION_PROMPT,
+                        user=text,
+                        max_tokens=1024,
+                    )
+                    self._console.push_quick_answer(answer)
+                    self._set_status("ok")
+                except Exception as e:
+                    self._console.push_quick_answer(f"Error: {e}")
+                    self._set_status("idle", reset=False)
+                    rumps.notification(self.t("notif_fault"), "Question failed", str(e))
+                finally:
+                    self._busy = prev_busy
+            threading.Thread(target=_work_question, daemon=True).start()
+            return
+        if action == "quick_copy":
+            body = msg.get("body") or ""
+            if not body.strip():
+                return
+            pyperclip.copy(body)
+            self._set_status("ok")
+            rumps.notification(
+                self.t("notif_complete"),
+                "Answer copied",
+                self.t("msg_paste"),
+            )
+            return
+        if action == "quick_save_clip":
+            body = msg.get("body") or ""
+            if not body.strip():
+                return
+            self._save_clip(body)
             return
         if action == "clip_copy":
             target_id = msg.get("id")
@@ -1480,14 +1608,14 @@ class App(rumps.App):
             threading.Thread(target=_work_improve, daemon=True).start()
             return
         if action == "new_category":
-            name = (msg.get("name") or "").strip()
+            name = sanitize_category(msg.get("name"))
             if name and name not in self._categories:
                 self._categories.append(name)
                 self._persist()
             return
         if action == "rename_category":
             old = (msg.get("old") or "").strip()
-            new = (msg.get("new") or "").strip()
+            new = sanitize_category(msg.get("new"))
             if not old or not new or old == new:
                 return
             if old in self._categories:

@@ -14,10 +14,13 @@ from themes import CSS_THEMES, DEFAULT_THEME, THEMES
 
 import objc
 from AppKit import (
+    NSAlert,
+    NSAlertFirstButtonReturn,
     NSApp,
     NSBackingStoreBuffered,
     NSColor,
     NSScreen,
+    NSTextField,
     NSWindow,
     NSWindowStyleMaskTitled,
     NSWindowStyleMaskClosable,
@@ -147,7 +150,7 @@ body {
   align-items: center;
   justify-content: flex-end;
 }
-.b1 { background: var(--orange); flex: 0.5; min-height: 32px; justify-content: space-between; gap: 8px; }
+.b1 { background: var(--orange); flex: 0 0 auto; min-height: 32px; justify-content: space-between; gap: 8px; }
 .b2 { background: var(--lavender); flex: 0.6; }
 .b3 { background: var(--tan); flex: 0 0 auto; min-height: 64px; }
 .b4 { background: var(--blue-ice); flex: 0.6; }
@@ -180,7 +183,6 @@ body {
   flex-direction: column;
   gap: 4px;
   flex: 0 0 auto;
-  max-height: 40vh;
   overflow-y: auto;
   padding-right: 2px;
 }
@@ -551,6 +553,21 @@ body {
 }
 .creator-body input:focus,
 .creator-body textarea:focus { border-color: var(--gold); }
+.creator-body select.qa-model {
+  background: var(--gray);
+  color: var(--white);
+  border: 2px solid var(--orange);
+  border-radius: 0 12px 12px 0;
+  padding: 6px 12px;
+  font-family: var(--font);
+  font-size: 0.9rem;
+  outline: none;
+  letter-spacing: 0.02em;
+  width: 100%;
+  cursor: pointer;
+}
+.creator-body select.qa-model:focus { border-color: var(--gold); }
+#qa-input { min-height: 0; height: 4.4em; }
 .creator-foot {
   display: flex;
   gap: var(--gap);
@@ -1021,6 +1038,7 @@ body {
         </select>
         <span>CONSOLE</span>
       </div>
+      <button class="cat-btn cat-btn--alt" id="qa-btn" onclick="openQuickQuestion()">❓ QUICK Q&amp;A</button>
       <div class="stat stat--split">
         <span class="stat-col"><span class="stat-num" id="count-prompts">0</span><br>PRO</span>
         <span class="stat-col"><span class="stat-num" id="count-refiners">0</span><br>REF</span>
@@ -1153,6 +1171,28 @@ body {
             <button class="pill pill--blue" id="clip-btn-saveclip" onclick="clipSaveClip()">SAVE CLIP</button>
             <button class="pill pill--violet" id="clip-btn-save" onclick="clipSave()">SAVE TO LIBRARY</button>
             <button class="pill pill--alert" onclick="clipClose()">CLOSE</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="creator quick-qa" id="quick-qa">
+        <div class="creator-head">
+          <span>QUICK QUESTION</span>
+          <span class="creator-sd"><span id="qa-status">READY</span></span>
+        </div>
+        <div class="creator-body">
+          <label>MODEL</label>
+          <select id="qa-model" class="qa-model"></select>
+          <label>QUESTION</label>
+          <textarea id="qa-input" placeholder="Ask the model anything… (⌘↵ to send)"></textarea>
+          <label>ANSWER</label>
+          <textarea id="qa-answer" placeholder="The answer will appear here…" readonly></textarea>
+          <div class="creator-foot">
+            <button class="pill pill--gold" id="qa-ask" onclick="qaAsk()">ASK</button>
+            <button class="pill pill--blue" id="qa-copy" onclick="qaCopy()">COPY ANSWER</button>
+            <button class="pill pill--violet" id="qa-save-prompt" onclick="qaSaveAsPrompt()">SAVE AS PROMPT</button>
+            <button class="pill" id="qa-save-clip" onclick="qaSaveAsClip()">SAVE AS CLIP</button>
+            <button class="pill pill--alert" onclick="qaClose()">CLOSE</button>
           </div>
         </div>
       </div>
@@ -1316,8 +1356,12 @@ let HK_SELECTED = null;      // action_id
 let HK_PENDING = null;       // {mods, key} captured but not yet saved
 let FILTER = "";
 let ACTIVE_CAT = "__all__";
+const MAX_VISIBLE_CATS = 6;   // scroll the sidebar category list past this many
 let GLYPHS = {idle: "◣", busy: "◢", ok: "◤"};
 let HELP_TITLE = "OPERATIONS BRIEFING";
+let PROVIDERS = [];          // [{key, name, models:[...]}]
+let ACTIVE_PROVIDER = null;  // provider key of the global default
+let ACTIVE_MODEL = null;     // model id of the global default
 let DATE_LABEL = "STARDATE";  // per-theme; "" means show the date with no prefix
 
 // "<label> YY.MM.DD" for an ISO date, or just the date when the theme has no label.
@@ -1378,6 +1422,20 @@ function renderCategories() {
               <span>${escapeHtml(c)}</span>
             </button>`;
   }).join("");
+
+  // Begin scrolling once more than MAX_VISIBLE_CATS categories exist. Chip
+  // height varies per skin, so measure the rendered rows rather than hardcoding
+  // a pixel max-height.
+  const chips = wrap.querySelectorAll(".cat-chip");
+  if (chips.length > MAX_VISIBLE_CATS) {
+    const gap = parseFloat(getComputedStyle(wrap).rowGap) || 4;
+    let h = 0;
+    for (let i = 0; i < MAX_VISIBLE_CATS; i++) h += chips[i].offsetHeight;
+    h += gap * (MAX_VISIBLE_CATS - 1);
+    wrap.style.maxHeight = h + "px";
+  } else {
+    wrap.style.maxHeight = "";
+  }
 
   // mark "ALL" highlight (the b3 block)
   document.querySelectorAll(".sidebar .b3").forEach(el => {
@@ -1687,7 +1745,7 @@ function commitRefiner() {
 
 // Mutually-exclusive sections: only one of creator/clip-editor/cat-manager/list visible at a time.
 function setSection(name) {
-  ["creator", "clip-editor", "cat-manager", "hotkey-manager", "refiner-builder"].forEach(id => {
+  ["creator", "clip-editor", "cat-manager", "hotkey-manager", "refiner-builder", "quick-qa"].forEach(id => {
     const el = document.getElementById(id);
     if (el && id !== name) el.classList.remove("open");
   });
@@ -1988,6 +2046,91 @@ window.clipBusyDone = function(statusText) {
   setClipBusy(false, statusText || "CLIPBOARD EDITOR");
 }
 
+window.openQuickQuestion = function() {
+  setSection("quick-qa");
+  populateQaModels();
+  document.getElementById("qa-input").value = "";
+  document.getElementById("qa-answer").value = "";
+  setQABusy(false);
+  const panel = document.getElementById("quick-qa");
+  panel.scrollIntoView({behavior: "smooth", block: "start"});
+  document.getElementById("qa-input").focus();
+}
+
+function populateQaModels() {
+  const sel = document.getElementById("qa-model");
+  if (!sel) return;
+  // Rebuild each open so the list reflects the latest providers. Defaults to
+  // the global active model; the choice is one-off and resets on next open.
+  sel.innerHTML = "";
+  (PROVIDERS || []).forEach(p => {
+    const group = document.createElement("optgroup");
+    group.label = p.name;
+    (p.models || []).forEach(m => {
+      const opt = document.createElement("option");
+      opt.value = m;
+      opt.dataset.provider = p.key;
+      opt.textContent = m;
+      if (p.key === ACTIVE_PROVIDER && m === ACTIVE_MODEL) opt.selected = true;
+      group.appendChild(opt);
+    });
+    sel.appendChild(group);
+  });
+}
+
+function qaClose() {
+  setSection("list");
+}
+
+function qaAsk() {
+  const text = document.getElementById("qa-input").value;
+  if (!text.trim()) { document.getElementById("qa-input").focus(); return; }
+  const sel = document.getElementById("qa-model");
+  const opt = sel && sel.options[sel.selectedIndex];
+  const model = opt ? opt.value : null;
+  const provider = opt ? opt.dataset.provider : null;
+  document.getElementById("qa-answer").value = "";
+  setQABusy(true);
+  send("quick_question", {text, provider, model});
+}
+
+window.applyQuickAnswer = function(text) {
+  const ta = document.getElementById("qa-answer");
+  if (ta) ta.value = (typeof text === "string") ? text : "";
+  setQABusy(false);
+}
+
+function setQABusy(busy) {
+  ["qa-ask", "qa-copy", "qa-save-prompt", "qa-save-clip", "qa-model"].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) { b.disabled = !!busy; b.style.opacity = busy ? "0.55" : "1"; }
+  });
+  const ask = document.getElementById("qa-ask");
+  if (ask) ask.textContent = busy ? "ASKING…" : "ASK";
+  const status = document.getElementById("qa-status");
+  if (status) status.textContent = busy ? "ASKING…" : "READY";
+}
+
+function qaCopy() {
+  const text = document.getElementById("qa-answer").value;
+  if (!text.trim()) return;
+  send("quick_copy", {body: text});
+}
+
+function qaSaveAsPrompt() {
+  const text = document.getElementById("qa-answer").value;
+  if (!text.trim()) return;
+  // Hand off to the New Prompt creator pre-filled with the answer so the user
+  // sets a title/category (create requires a non-empty title).
+  startCreate(text);
+}
+
+function qaSaveAsClip() {
+  const text = document.getElementById("qa-answer").value;
+  if (!text.trim()) return;
+  send("quick_save_clip", {body: text});
+}
+
 window.clipCloseFromHost = function() {
   clipClose();
 }
@@ -2035,6 +2178,13 @@ function del(id, ev) {
 document.getElementById("search").addEventListener("input", (e) => {
   FILTER = e.target.value;
   render();
+});
+
+document.getElementById("qa-input").addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+    e.preventDefault();
+    qaAsk();
+  }
 });
 
 window.showHelp = function() {
@@ -2399,6 +2549,9 @@ window.consoleLoad = function(payload) {
     if (payload.glyphs && typeof payload.glyphs === "object") GLYPHS = payload.glyphs;
     if (typeof payload.help_title === "string" && payload.help_title) HELP_TITLE = payload.help_title;
     if (typeof payload.date_label === "string") DATE_LABEL = payload.date_label;
+    if (Array.isArray(payload.providers)) PROVIDERS = payload.providers;
+    if (typeof payload.active_provider === "string") ACTIVE_PROVIDER = payload.active_provider;
+    if (typeof payload.active_model === "string") ACTIVE_MODEL = payload.active_model;
     if (payload.theme) {
       applyTheme(payload.theme);
     }
@@ -2453,6 +2606,47 @@ class _Bridge(NSObject):
             print(f"[console bridge] callback failed: {e}")
 
 
+class _UIDelegate(NSObject):
+    """WKWebView's WKUIDelegate. Without this, JS alert()/confirm()/prompt()
+    are silent no-ops in a WKWebView — they only render if the host supplies
+    these panel callbacks. Implemented with native NSAlert so the in-page
+    confirm() guarding DELETE/RENAME etc. actually returns a value."""
+
+    def webView_runJavaScriptAlertPanelWithMessage_initiatedByFrame_completionHandler_(
+        self, webview, message, frame, handler
+    ):
+        alert = NSAlert.alloc().init()
+        alert.setMessageText_(message or "")
+        alert.addButtonWithTitle_("OK")
+        alert.runModal()
+        handler()
+
+    def webView_runJavaScriptConfirmPanelWithMessage_initiatedByFrame_completionHandler_(
+        self, webview, message, frame, handler
+    ):
+        alert = NSAlert.alloc().init()
+        alert.setMessageText_(message or "")
+        alert.addButtonWithTitle_("OK")
+        alert.addButtonWithTitle_("Cancel")
+        ok = alert.runModal() == NSAlertFirstButtonReturn
+        handler(bool(ok))
+
+    def webView_runJavaScriptTextInputPanelWithPrompt_defaultText_initiatedByFrame_completionHandler_(
+        self, webview, prompt, default_text, frame, handler
+    ):
+        alert = NSAlert.alloc().init()
+        alert.setMessageText_(prompt or "")
+        alert.addButtonWithTitle_("OK")
+        alert.addButtonWithTitle_("Cancel")
+        field = NSTextField.alloc().initWithFrame_(NSMakeRect(0, 0, 300, 24))
+        field.setStringValue_(default_text or "")
+        alert.setAccessoryView_(field)
+        if alert.runModal() == NSAlertFirstButtonReturn:
+            handler(field.stringValue())
+        else:
+            handler(None)
+
+
 class ConsoleWindow:
     """Owns the NSWindow + WKWebView. Singleton-friendly: call .show() to
     create-or-bring-forward, .reload(favorites) to push new data."""
@@ -2462,6 +2656,7 @@ class ConsoleWindow:
         self._window = None
         self._webview = None
         self._bridge = None
+        self._ui_delegate = None
         self._on_message = on_message
         self._pending_data = None
         self._fire_create_on_ready = None  # str (prefill body) or None
@@ -2471,9 +2666,10 @@ class ConsoleWindow:
         self._fire_refiners_on_ready = False
         self._fire_categories_on_ready = False
         self._fire_help_on_ready = False
+        self._fire_quick_question_on_ready = False
         self._initial_theme = initial_theme
 
-    def show(self, payload, auto_create=False, create_text=None, auto_edit_clip=False, clip_text=None, open_clips=False, open_hotkeys=False, open_refiners=False, open_categories=False, open_help=False):
+    def show(self, payload, auto_create=False, create_text=None, auto_edit_clip=False, clip_text=None, open_clips=False, open_hotkeys=False, open_refiners=False, open_categories=False, open_help=False, open_quick_question=False):
         first_build = self._window is None
         if first_build:
             self._build()
@@ -2518,12 +2714,20 @@ class ConsoleWindow:
                 self._fire_help_on_ready = True
             else:
                 self._fire("if (window.showHelp) window.showHelp();")
+        if open_quick_question:
+            if first_build:
+                self._fire_quick_question_on_ready = True
+            else:
+                self._fire("if (window.openQuickQuestion) window.openQuickQuestion();")
 
     def open_clipboard_editor(self, text):
         self._fire(f"if (window.startClipboardEditor) window.startClipboardEditor({json.dumps(text)});")
 
     def push_refinement(self, text):
         self._fire(f"if (window.applyRefinement) window.applyRefinement({json.dumps(text)});")
+
+    def push_quick_answer(self, text):
+        self._fire(f"if (window.applyQuickAnswer) window.applyQuickAnswer({json.dumps(text)});")
 
     def clip_busy_done(self, status_text=None):
         if status_text is None:
@@ -2593,6 +2797,8 @@ class ConsoleWindow:
         webview = WKWebView.alloc().initWithFrame_configuration_(
             window.contentView().bounds(), config
         )
+        ui_delegate = _UIDelegate.alloc().init()
+        webview.setUIDelegate_(ui_delegate)
         webview.setAutoresizingMask_(0x12)  # width+height resizable
         # Make WebView background transparent so window black shows through edges
         try:
@@ -2612,6 +2818,7 @@ class ConsoleWindow:
         self._window = window
         self._webview = webview
         self._bridge = bridge  # retain so it isn't deallocated
+        self._ui_delegate = ui_delegate  # retain so it isn't deallocated
 
     def _push_data(self):
         if self._webview is None or self._pending_data is None:
