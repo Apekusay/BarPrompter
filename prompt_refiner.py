@@ -158,6 +158,7 @@ LBL_OPEN_AS = "Open Clipboard As"
 LBL_OPEN_AS_PROMPT = "Prompt"
 LBL_OPEN_AS_CLIP = "Clip"
 LBL_REFINE = "Refine copied prompt"
+LBL_REFINE_CUSTOM = "Custom…"
 LBL_QUICK_SAVE = "Quick Save"
 LBL_QUICK_SAVE_PROMPT = "Prompt"
 LBL_QUICK_SAVE_CLIP = "Clip"
@@ -1056,6 +1057,7 @@ class App(rumps.App):
                 self._refine_menu.add(
                     rumps.MenuItem(label, callback=self._make_refine_callback(r)))
         self._refine_menu.add(None)
+        self._refine_menu.add(rumps.MenuItem(LBL_REFINE_CUSTOM, callback=self.refine_custom))
         self._refine_menu.add(rumps.MenuItem(LBL_MANAGE_REFINERS, callback=self.manage_refiners))
 
     def _make_refine_callback(self, refiner):
@@ -1215,6 +1217,36 @@ class App(rumps.App):
         if not self._ensure_client():
             return
         threading.Thread(target=self._run, daemon=True).start()
+
+    def refine_custom(self, _):
+        """Refine copied prompt ▸ Custom…: prompt for a one-off system prompt and
+        refine the clipboard with it. The typed text is used verbatim (no guard
+        appended) and nothing is persisted. Reuses _run via a synthetic refiner."""
+        if self._busy:
+            rumps.notification(
+                self.t("notif_busy"),
+                "Transmission in progress",
+                self.t("msg_busy"),
+            )
+            return
+        if not self._ensure_client():
+            return
+        win = rumps.Window(
+            title="Custom Refiner",
+            message=(
+                "Type the instruction applied to the clipboard. "
+                "Used verbatim as the system prompt."
+            ),
+            default_text="",
+            ok=self.t("btn_engage"),
+            cancel=self.t("btn_abort"),
+            dimensions=(440, 120),
+        )
+        r = win.run()
+        if not r.clicked or not r.text.strip():
+            return
+        custom = {"role": "Custom", "body": r.text.strip()}
+        threading.Thread(target=lambda: self._run(refiner=custom), daemon=True).start()
 
     def save_clipboard(self, _):
         """Quick Save → Prompt: clipboard → auto-title + auto-categorize →
