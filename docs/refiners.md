@@ -136,7 +136,7 @@ It differs from a saved refiner in three ways:
 - **One-shot.** The box is always blank; nothing is remembered between uses.
 - **Ephemeral.** Nothing is written to `refiners.json` — there's no save-as-refiner step. To make an instruction reusable, create a refiner the normal way.
 
-Under the hood it reuses the same `_run(refiner=…)` path as a menu leaf, handing it a synthetic `{"role": "Custom", "body": <your text>}` — which is why the HUD label reads *Custom* and the body flows straight through as the system message. It is **not** exposed as a hotkey target or trigger file (those intentionally use the default refiner).
+Under the hood it reuses the same `_run(refiner=…)` path as a menu leaf, handing it a synthetic `{"role": "Custom", "body": <your text>}` — which is why the HUD label reads *Custom* and the body flows straight through as the system message. It **is** bindable as a hotkey target (**Refine: Custom prompt…**), which simply re-opens the dialog; it is **not** exposed as a trigger file (the `refine` trigger intentionally uses the default refiner).
 
 ---
 

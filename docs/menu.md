@@ -16,7 +16,7 @@ The clickable glyph in the menu bar is a state indicator, not a button label.
 | `glyph_busy` | A refine, title, or category call is in flight |
 | `glyph_ok` | Last operation succeeded; reverts to idle after ~2.5s |
 
-Glyphs are theme-defined; the LCARS, NES, BBS, Dark, and Light skins each ship distinct icons.
+Glyphs are theme-defined; each of the seven skins (MacSE, TANDY, LCARS, NES, BBS, Dark, Light) ships distinct icons.
 
 For a refine, a themed **toast HUD** (a floating panel, top-right) complements the glyph with explicit text — *Refining…*, *Refined — paste with ⌘V* (plus an inline Save button), or a fault message — and auto-dismisses. Its colors and font come from a per-theme palette (`themes.HUD_PALETTES`); see [skins.md](skins.md).
 
@@ -60,7 +60,7 @@ A themed toast (top-right floating panel) tracks the call: *Refining · {refiner
 - If credentials for the active provider aren't on file → walks you through the provider's credential prompts (see [providers.md](providers.md)). Cancelling aborts the refine.
 - The completion toast carries an inline **＋ Save to Archive** button. Clicking it kicks off the auto-title + auto-categorize flow (toast shows *Archiving…* → *Archived ▸ {category}*); if untouched the toast auto-dismisses and nothing is saved.
 
-**Custom…** pops a native dialog for a one-off instruction and refines the clipboard with it — used **verbatim** as the system prompt (no reply-only guard appended), one-shot (always blank), and never saved. Same toast and guards as a normal refine. Not exposed as a hotkey or trigger. Full reference: [refiners.md → Custom refine](refiners.md#custom-refine).
+**Custom…** pops a native dialog for a one-off instruction and refines the clipboard with it — used **verbatim** as the system prompt (no reply-only guard appended), one-shot (always blank), and never saved. Same toast and guards as a normal refine. Bindable as a global hotkey (Hotkey Manager → MENU tab → **Refine: Custom prompt…**), which re-opens the dialog; not exposed as a trigger file. Full reference: [refiners.md → Custom refine](refiners.md#custom-refine).
 
 **Manage refiners…** opens the Console straight to the Refiners view (sidebar **⌬ REFINERS**), where you create / edit / delete refiners and set the default. The **default** refiner is the one used by the refine hotkey, the `refine` trigger file, and the Console **REFINE** / **IMPROVE** buttons. Full reference: [refiners.md](refiners.md).
 

@@ -436,10 +436,12 @@ def save_hotkeys(enabled, bindings):
 # table and the Console's hotkey manager UI as the canonical list of menu targets.
 MENU_HOTKEY_TARGETS = [
     ("menu:refine",            "Refine copied prompt"),
+    ("menu:refine-custom",     "Refine: Custom prompt…"),
     ("menu:save",              "Quick Save: Prompt"),
     ("menu:save-clip",         "Quick Save: Clip"),
     ("menu:open-console",      "Open Console"),
     ("menu:create-prompt",     "Create new prompt"),
+    ("menu:quick-question",    "Ask a quick question"),
     ("menu:open-as-prompt",    "Open Clipboard As: Prompt"),
     ("menu:open-as-clip",      "Open Clipboard As: Clip"),
     ("menu:manage-categories", "Manage categories"),
@@ -608,6 +610,7 @@ class App(rumps.App):
             ("menu:refine", LBL_REFINE),
             ("menu:open-console", LBL_OPEN_LIBRARY),
             ("menu:create-prompt", LBL_CREATE_PROMPT),
+            ("menu:quick-question", LBL_QUICK_QUESTION),
             ("menu:manage-categories", LBL_MANAGE_CATEGORIES),
             ("menu:resync", LBL_RELOAD_ARCHIVE),
         ]
@@ -621,8 +624,9 @@ class App(rumps.App):
         # Quick Save leaves live inside a submenu — register their refs directly.
         self._menu_label_items["menu:save"] = (self._quick_save_prompt_item, LBL_QUICK_SAVE_PROMPT)
         self._menu_label_items["menu:save-clip"] = (self._quick_save_clip_item, LBL_QUICK_SAVE_CLIP)
-        # manage-clips is the trailing entry inside the Clips submenu —
-        # rebuilt every time clips change, so skip live annotation for it.
+        # manage-clips (Clips submenu) and refine-custom (Refine submenu) are
+        # rebuilt every time their submenu changes, so skip live label annotation
+        # for them — their hotkeys still fire, they just don't show the combo inline.
 
     def _refresh_menu_labels(self):
         """Update annotated menu items with their current hotkey suffix, if any."""
@@ -663,6 +667,10 @@ class App(rumps.App):
         try:
             if action_id == "menu:refine":
                 self.refine_prompt(None)
+            elif action_id == "menu:refine-custom":
+                self.refine_custom(None)
+            elif action_id == "menu:quick-question":
+                self.ask_quick_question(None)
             elif action_id == "menu:save":
                 self.save_clipboard(None)
             elif action_id == "menu:save-clip":
@@ -864,6 +872,7 @@ class App(rumps.App):
                 "ok": self.t("glyph_ok"),
             },
             "help_title": self.t("dlg_help_title"),
+            "archive_title": self.t("window_title"),
             "date_label": THEMES.get(self._theme, {}).get("date_label", ""),
             "providers": [
                 {
