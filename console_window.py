@@ -1029,12 +1029,12 @@ body {
     <aside class="sidebar">
       <div class="block b1">
         <select id="theme-select" onchange="changeTheme(this.value)" title="Visual skin">
+          <option value="macse">MacSE</option>
           <option value="lcars">LCARS</option>
           <option value="nes">NES</option>
           <option value="bbs">BBS</option>
           <option value="dark">Dark</option>
           <option value="light">Light</option>
-          <option value="macse">MacSE</option>
         </select>
         <span>CONSOLE</span>
       </div>

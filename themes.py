@@ -446,7 +446,7 @@ THEMES = {
 }
 
 
-THEME_ORDER = ["lcars", "nes", "bbs", "dark", "light", "macse"]
+THEME_ORDER = ["macse", "lcars", "nes", "bbs", "dark", "light"]
 DEFAULT_THEME = "macse"
 
 
